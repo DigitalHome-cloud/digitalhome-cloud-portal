@@ -19,6 +19,8 @@ const Q = {
   changeInventory: `mutation ChangeInventory($op: String!, $args: AWSJSON) { changeInventory(op: $op, args: $args) }`,
   organisations: `query Organisations($op: String!, $args: AWSJSON) { organisations(op: $op, args: $args) }`,
   changeOrganisations: `mutation ChangeOrganisations($op: String!, $args: AWSJSON) { changeOrganisations(op: $op, args: $args) }`,
+  labels: `query Labels($op: String!, $args: AWSJSON) { labels(op: $op, args: $args) }`,
+  changeLabels: `mutation ChangeLabels($op: String!, $args: AWSJSON) { changeLabels(op: $op, args: $args) }`,
 };
 
 async function call(field, op, args = {}) {
@@ -48,6 +50,12 @@ export const orgs = {
 
 /** The person's organisations, each with the homes they see: [{ orgId, name, role, personalOf, homes: [{ homeId, smartHomeId, owned }] }]. */
 export const myOrganisations = () => orgs.read("mine");
+
+/** A person's labels (ADR 0024): the print queue, folders and designed labels. */
+export const labelsClient = {
+  read: (op, args) => call("labels", op, args),
+  change: (op, args) => call("changeLabels", op, args),
+};
 
 /** The organisation and homeId of a SmartHome ID, from the person's organisations; null when it is not theirs. */
 export function homeIn(list, smartHomeId) {

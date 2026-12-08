@@ -34,6 +34,8 @@ export async function newTagFor(homeId, item) {
   await bindTag(tagId, item);
   return tagId;
 }
+/** Mint `count` blank tags for the home (1 to 200): their ids. */
+export const mintTags = async (homeId, count) => (await call(MINT_TAGS, { homeId, count })).mintHomeTags.tags;
 export const tagUrl = (tagId) => `${window.location.origin}/id/?t=${tagId}`;
 export const itemUrl = (homeId, item) => `${window.location.origin}/id/?h=${homeId}&i=${item}`;
 export const homeTag = async (tagId) => (await call(HOME_TAG, { tagId })).homeTag;

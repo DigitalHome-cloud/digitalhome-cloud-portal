@@ -89,6 +89,12 @@ const IC = {
       <path d="M4 12h16" />
     </>
   ),
+  label: S(
+    <>
+      <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </>
+  ),
   org: S(
     <>
       <rect x="4" y="3" width="16" height="18" rx="1.5" />
@@ -338,6 +344,14 @@ const OverviewShell = ({
             active={active === "scan"}
             locked={!isAuthenticated}
             help={h("rail.scan", "Scan a label with the phone: see what it is, put a device in a room, take it out, link it.")}
+          />
+          <NavLink
+            icon={IC.label}
+            label="Labels"
+            to="/labels"
+            active={active === "labels"}
+            locked={!isAuthenticated}
+            help={h("rail.labels", "Make and print every label: board strips, QR codes, cable labels, and your own designs with NF C 15-100 symbols.")}
           />
           <NavLink
             icon={IC.link}
