@@ -1,9 +1,9 @@
 import * as React from "react";
-import { graphql, navigate } from "gatsby";
+import { graphql, navigate, Link } from "gatsby";
 import OverviewShell from "../components/OverviewShell";
 import DeviceCatalogue from "../components/DeviceCatalogue";
-import DeviceInventoryManager from "../components/DeviceInventoryManager";
-import DeviceInbox from "../components/DeviceInbox";
+import { InvScope, ScopeGate, useInvScope } from "../components/inventory/InvScope";
+import { CatalogueTab, DevicesTab, LabelsTab, PlacesTab } from "../components/inventory/Tabs";
 import { useTranslation } from "gatsby-plugin-react-i18next";
 import { useAuth } from "../context/AuthContext";
 
@@ -18,13 +18,31 @@ import "@fontsource/ibm-plex-mono/600.css";
 import "../styles/overview.css";
 import "../styles/inventory.css";
 
-// Device Inventory — central admin surface, inside the Overview left-rail shell.
-// Three tabs: the devices of the active home, the marketplace, CSV import.
+// Inventory (darkfactory ADR 0021, amended 2026-12-08): the devices of the
+// active home, the catalogue its organisation keeps for all its homes, the
+// rooms and areas of the twin as places, their labels — and the Marketplace,
+// where catalogue articles can come from. "catalogue" stays the Marketplace's
+// tab id (the rail's Catalog entry links to it).
 const TABS = [
-  ["inventory", "inventory.tab.inventory", "My devices"],
+  ["inventory", "inventory.tab.inventory", "Devices"],
+  ["articles", "inv.tab.articles", "Catalogue"],
+  ["places", "inv.tab.places", "Places"],
+  ["labels", "inv.tab.labels", "Labels"],
   ["catalogue", "inventory.tab.catalogue", "Marketplace"],
-  ["inbox", "inventory.tab.inbox", "Import (CSV)"],
 ];
+
+function Where() {
+  const { t } = useTranslation();
+  const s = useInvScope();
+  if (!s?.here) return null;
+  return (
+    <p className="ov-dim">
+      {s.here.smartHomeId} · {s.here.orgName}{" "}
+      <Link className="ov-link" to="/organisation/">{t("inv.org.open", { defaultValue: "Organisation" })}</Link>{" · "}
+      <Link className="ov-link" to="/scan/">{t("inv.scan", { defaultValue: "Scan" })}</Link>
+    </p>
+  );
+}
 
 const TAB_IDS = TABS.map(([id]) => id);
 
@@ -51,19 +69,21 @@ const InventoryPage = ({ location }) => {
   return (
     <OverviewShell
       active={tab === "catalogue" ? "catalog" : "inventory"}
-      title={t("inventory.title", { defaultValue: "Device Inventory" })}
+      title={t("inventory.title", { defaultValue: "Inventory" })}
     >
+      <InvScope>
       <div className="ov-page">
         <div className="ov-page-head">
           <h1 className="ov-page-title">
-            {t("inventory.title", { defaultValue: "Device Inventory" })}
+            {t("inventory.title", { defaultValue: "Inventory" })}
           </h1>
           <p className="ov-page-sub">
-            {t("inventory.subtitle", {
+            {t("inv.subtitle", {
               defaultValue:
-                "Manage the devices in your active home, the global device catalogue, and CSV imports.",
+                "The devices of your active home, where they are, and the catalogue your organisation keeps for all its homes.",
             })}
           </p>
+          <Where />
         </div>
 
         <div className="ov-tabs" role="tablist">
@@ -81,10 +101,16 @@ const InventoryPage = ({ location }) => {
           ))}
         </div>
 
-        {tab === "inventory" && <DeviceInventoryManager />}
-        {tab === "catalogue" && <DeviceCatalogue />}
-        {tab === "inbox" && <DeviceInbox />}
+        {tab === "catalogue" ? <DeviceCatalogue /> : (
+          <ScopeGate>
+            {tab === "inventory" && <DevicesTab />}
+            {tab === "articles" && <CatalogueTab />}
+            {tab === "places" && <PlacesTab />}
+            {tab === "labels" && <LabelsTab />}
+          </ScopeGate>
+        )}
       </div>
+      </InvScope>
     </OverviewShell>
   );
 };

@@ -82,6 +82,18 @@ const IC = {
       <path d="M12 9.5v-1M15 12.5h1" />
     </>
   ),
+  scan: S(
+    <>
+      <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+      <path d="M4 12h16" />
+    </>
+  ),
+  org: S(
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="1.5" />
+      <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" />
+    </>
+  ),
   inventory: S(
     <>
       <rect x="3" y="8" width="18" height="12" rx="2" />
@@ -293,6 +305,20 @@ const OverviewShell = ({
             label="Inventory"
             to="/inventory"
             active={active === "inventory"}
+            locked={!isAuthenticated}
+          />
+          <NavLink
+            icon={IC.scan}
+            label="Scan"
+            to="/scan"
+            active={active === "scan"}
+            locked={!isAuthenticated}
+          />
+          <NavLink
+            icon={IC.org}
+            label="Organisation"
+            to="/organisation"
+            active={active === "organisation"}
             locked={!isAuthenticated}
           />
           <NavLink
