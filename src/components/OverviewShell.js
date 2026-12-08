@@ -28,6 +28,12 @@ const S = (children, { w = 16, fill = false, sw = 1.6 } = {}) => (
   </svg>
 );
 const IC = {
+  spark: S(
+    <>
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+      <path d="M12 8.5 13.2 11l2.3 1-2.3 1L12 15.5 10.8 13l-2.3-1 2.3-1z" />
+    </>
+  ),
   home: S(
     <>
       <path d="M4 11 12 4l8 7" />
@@ -383,6 +389,7 @@ const OverviewShell = ({
                 active={active === "account"}
                 help={h("rail.account", "Your profile, plan, language and two-step sign-in.")}
               />
+              <NavLink icon={IC.signOut} label="Sign out" onClick={signOut} help={h("rail.signout", "Sign out on this browser.")} />
               <NavLink
                 icon={IC.org}
                 label="Organisation"
@@ -397,7 +404,13 @@ const OverviewShell = ({
                 active={active === "link"}
                 help={h("rail.link", "Link an edge (a home server or your PC) to your account with the code it shows.")}
               />
-              <NavLink icon={IC.signOut} label="Sign out" onClick={signOut} help={h("rail.signout", "Sign out on this browser.")} />
+              <NavLink
+                icon={IC.spark}
+                label="Link Claude AI"
+                to="/claude"
+                active={active === "claude"}
+                help={h("rail.claude", "Add digitalhome.cloud to claude.ai as a connector: Claude then works on your homes as you.")}
+              />
             </>
           ) : (
             <>
