@@ -228,6 +228,10 @@ export function CatalogueTab() {
             <input className="inv-input" style={{ maxWidth: "12rem" }} placeholder={t("inv.cat.maker", { defaultValue: "Manufacturer" })} value={edit.manufacturer || ""} onChange={(e) => setEdit({ ...edit, manufacturer: e.target.value })} />
             <input className="inv-input" style={{ maxWidth: "12rem" }} placeholder={t("inv.cat.mpn", { defaultValue: "Part number" })} value={edit.mpn || ""} onChange={(e) => setEdit({ ...edit, mpn: e.target.value })} />
           </div>
+          <label className="inv-check" data-help={t("help.cat.sync", { defaultValue: "Name, category, maker, part number, datasheet and shop numbers stay the same in your linked Maker-5 organisation, both ways. Devices, stock and labels stay each system's own." })}>
+            <input type="checkbox" checked={Boolean(edit.sync)} onChange={(e) => setEdit({ ...edit, sync: e.target.checked })} />{" "}
+            {t("inv.cat.sync", { defaultValue: "Kept in step with Maker-5" })}
+          </label>
           {edit.sameAs && <p className="ov-dim">{t("inv.cat.sameAs", { defaultValue: "From the Marketplace:" })} <code>{edit.sameAs}</code></p>}
           <div className="invp-row">
             <button type="button" data-help={t("help.cat.save", { defaultValue: "Save the article for all homes of the organisation." })} className="ov-btn ov-btn--primary" disabled={busy || !edit.name.trim() || !edit.category} onClick={save}>{t("inv.save", { defaultValue: "Save" })}</button>
@@ -272,7 +276,10 @@ export function CatalogueTab() {
           <tbody>
             {shown.map((a) => (
               <tr key={a.id}>
-                <td>{a.name}{a.manufacturer && <div className="ov-dim">{a.manufacturer}</div>}</td>
+                <td>{a.name}{a.sync && (a.twin?.url
+                  ? <> <a className="ov-pill" href={a.twin.url} target="_blank" rel="noreferrer" data-help={t("help.cat.m5", { defaultValue: "Kept in step with Maker-5: open it there." })}>⇄ M5</a></>
+                  : <> <span className="ov-pill" data-help={t("help.cat.m5wait", { defaultValue: "Kept in step with Maker-5: it goes there on the next sync." })}>⇄ M5</span></>)}
+                  {a.manufacturer && <div className="ov-dim">{a.manufacturer}</div>}</td>
                 <td className="invp-hide-s">{catName(a.category)}</td>
                 <td className="invp-hide-s invp-code">{a.mpn || "—"}</td>
                 <td>{a.onHand}</td>

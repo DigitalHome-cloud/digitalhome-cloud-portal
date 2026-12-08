@@ -49,3 +49,6 @@
 .invp-phone { max-width: 34rem; margin: 0 auto; padding: 1rem; }
 @media (max-width: 640px) { .invp-table .invp-hide-s { display: none; } }
 
+
+/* the catalogue switch: kept in step with Maker-5 (ADR 0023) */
+.inv-check { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0.4rem 0; }

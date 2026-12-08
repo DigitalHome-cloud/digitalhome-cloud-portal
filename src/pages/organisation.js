@@ -3,7 +3,7 @@ import { graphql, navigate } from "gatsby";
 import { useTranslation } from "gatsby-plugin-react-i18next";
 import OverviewShell from "../components/OverviewShell";
 import { useAuth } from "../context/AuthContext";
-import { orgs as api, myOrganisations } from "../utils/inventory";
+import { orgs as api, myOrganisations, inventoryClient as inv } from "../utils/inventory";
 
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
@@ -22,6 +22,69 @@ const CLASSES = [
   ["rec:Company", "inv.org.class.company", "Company"],
   ["rec:Department", "inv.org.class.department", "Department"],
 ];
+
+/**
+ * The organisation's link to Maker-5 (darkfactory ADR 0023): its admins link
+ * it with a code a Maker-5 admin approves, then the articles marked "kept in
+ * step" stay the same in both, every 15 minutes or now.
+ */
+function Maker5Link({ orgId }) {
+  const { t } = useTranslation();
+  const [link, setLink] = React.useState(undefined);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [result, setResult] = React.useState(null);
+  const load = React.useCallback(() => inv.change("linkStatus", { orgId }).then(setLink).catch((e) => setError(e.message)), [orgId]);
+  React.useEffect(() => { load(); }, [load]);
+  // while a code waits for its approval, ask every 5 seconds
+  React.useEffect(() => {
+    if (link?.status !== "pending") return undefined;
+    const id = setInterval(() => inv.change("linkPoll", { orgId }).then(setLink).catch((e) => { setError(e.message); setLink(null); }), 5000);
+    return () => clearInterval(id);
+  }, [link?.status, orgId]);
+  const run = async (fn) => {
+    setBusy(true); setError("");
+    try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+  const when = (iso) => (iso ? new Date(iso).toLocaleString() : "—");
+  const last = result || link?.lastResult;
+  return (
+    <>
+      <h3>{t("inv.link.title", { defaultValue: "Linked systems" })}</h3>
+      {link === undefined ? <p className="ov-dim">…</p> : !link ? (
+        <div className="invp-row">
+          <span className="ov-dim">{t("inv.link.none", { defaultValue: "Maker-5: not linked. Linked, the articles you mark stay the same in both." })}</span>
+          <button type="button" className="ov-btn ov-btn--ghost" disabled={busy}
+            data-help={t("help.link.start", { defaultValue: "Get a code for Maker-5; an admin of the Maker-5 organisation approves it there, with two-step sign-in." })}
+            onClick={() => run(async () => setLink(await inv.change("linkStart", { orgId })))}>{t("inv.link.start", { defaultValue: "Link Maker-5" })}</button>
+        </div>
+      ) : link.status === "pending" ? (
+        <div>
+          <p>{t("inv.link.code", { defaultValue: "Approve this code in Maker-5:" })} <strong className="invp-code">{link.userCode}</strong></p>
+          <div className="invp-row">
+            {link.verifyUrl && <a className="ov-btn ov-btn--primary" href={link.verifyUrl} target="_blank" rel="noreferrer">{t("inv.link.open", { defaultValue: "Open Maker-5" })}</a>}
+            <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => run(async () => { await inv.change("unlink", { orgId }); setLink(null); })}>{t("inventory.action.cancel", { defaultValue: "Cancel" })}</button>
+          </div>
+          <p className="ov-dim">{t("inv.link.waiting", { defaultValue: "Waiting for the approval…" })}</p>
+        </div>
+      ) : (
+        <div>
+          <p>Maker-5 · {t("inv.link.linked", { defaultValue: "linked" })} {when(link.linkedAt)} · {t("inv.link.last", { defaultValue: "last sync" })} {when(result?.lastSync || link.lastSync)}</p>
+          {last && <p className="ov-dim">{t("inv.link.result", { defaultValue: "{{pulled}} taken in, {{pushed}} sent, {{kept}} kept here", pulled: last.pulled, pushed: last.pushed, kept: last.kept })}{last.errors?.length ? ` · ${last.errors[0]}` : ""}</p>}
+          <div className="invp-row">
+            <button type="button" className="ov-btn ov-btn--ghost" disabled={busy}
+              data-help={t("help.link.sync", { defaultValue: "Exchange the articles kept in step now, instead of waiting for the next run (every 15 minutes)." })}
+              onClick={() => run(async () => { setResult(await inv.change("syncNow", { orgId })); })}>{t("inv.link.sync", { defaultValue: "Sync now" })}</button>
+            <button type="button" className="ov-btn ov-btn--danger" disabled={busy}
+              data-help={t("help.link.unlink", { defaultValue: "Stop keeping articles in step. Both catalogues stay as they are; revoke the link in Maker-5 too." })}
+              onClick={() => run(async () => { await inv.change("unlink", { orgId }); setLink(null); setResult(null); })}>{t("inv.link.unlink", { defaultValue: "Unlink" })}</button>
+          </div>
+        </div>
+      )}
+      {error && <p className="ov-err" role="alert">{error}</p>}
+    </>
+  );
+}
 
 function OrgPanel({ org, all, onChange }) {
   const { t } = useTranslation();
@@ -106,6 +169,7 @@ function OrgPanel({ org, all, onChange }) {
             <button type="button" data-help={t("help.org.add", { defaultValue: "Add someone who has signed up, by their e-mail, as a member." })} className="ov-btn ov-btn--ghost" disabled={busy || !email.trim()}
               onClick={() => run(async () => { await api.change("addMember", { orgId: org.orgId, email: email.trim() }); setEmail(""); })}>{t("inv.org.add", { defaultValue: "Add member" })}</button>
           </div>
+          <Maker5Link orgId={org.orgId} />
         </>
       )}
       {error && <p className="ov-err" role="alert">{error}</p>}
