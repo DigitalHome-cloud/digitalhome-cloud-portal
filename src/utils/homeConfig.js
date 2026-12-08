@@ -57,6 +57,14 @@ const OVERVIEW = /* GraphQL */ `
 `;
 export const configurations = async (homeId) => (await call(OVERVIEW, { homeId })).homeConfigurations;
 
+const PROMOTE = /* GraphQL */ `
+  mutation PromoteHomeConfigOption($homeId: String!, $option: String!) {
+    promoteHomeConfigOption(homeId: $homeId, option: $option) { status id version summary live problems }
+  }
+`;
+/** The option becomes the home's next major version, MMMM+1-0000 (ADR 0018). */
+export const promoteOption = async (homeId, option) => (await call(PROMOTE, { homeId, option })).promoteHomeConfigOption;
+
 const GRAPH = /* GraphQL */ `
   query HomeConfigurationGraph($homeId: String!, $id: String!) {
     homeConfigurationGraph(homeId: $homeId, id: $id) { id kind version url }

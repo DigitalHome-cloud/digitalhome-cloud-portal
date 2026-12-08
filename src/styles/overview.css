@@ -1005,3 +1005,5 @@
   margin-left: auto; font: 500 9px "IBM Plex Mono"; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--ov-dim); border: 1px solid var(--ov-line-2); border-radius: 6px; padding: 1px 5px;
 }
+.hc-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
+.hc-promoted { color: var(--ov-green); }

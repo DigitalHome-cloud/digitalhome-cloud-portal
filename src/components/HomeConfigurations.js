@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "gatsby-plugin-react-i18next";
 import { useSmartHome } from "../context/SmartHomeContext";
 import ConfigGraph from "./ConfigGraph";
-import { compare, configurations, graphText, graphUrl, homeIdOf, shortId } from "../utils/homeConfig";
+import { compare, configurations, graphText, graphUrl, homeIdOf, promoteOption, shortId } from "../utils/homeConfig";
 
 // A home's configurations (darkfactory ADR 0018): the live one, the versions
-// before it, the planning options, and a compare of any two. Read-only here:
-// options are worked on, pushed and promoted from an edge.
+// before it, the planning options, and a compare of any two. Options are
+// worked on here (Spaces, ADR 0025) or on an edge; an open option is made
+// live here, after a second click.
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : "");
 export const errText = (e) => e?.errors?.[0]?.message || e?.message || String(e);
@@ -103,6 +104,8 @@ const HomeConfigurations = () => {
   const [to, setTo] = useState("");
   const [diff, setDiff] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [promoted, setPromoted] = useState(null);
 
   const load = React.useCallback(async () => {
     if (!home.homeId) return;
@@ -154,6 +157,20 @@ const HomeConfigurations = () => {
       setError(errText(e));
     }
   };
+  const promote = async (id) => {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await promoteOption(home.homeId, id);
+      if (r?.status === "ok") setPromoted({ option: id, version: r.version });
+      else setError((r?.problems || []).join(" ") || r?.status || "refused");
+      await load();
+    } catch (e) {
+      setError(errText(e));
+    }
+    setConfirm("");
+    setBusy(false);
+  };
   const status = (v) => t(`homeConfig.st.${v.status}`, { defaultValue: v.status });
 
   return (
@@ -164,6 +181,11 @@ const HomeConfigurations = () => {
         </button>
       </HomeBar>
       {error && <p className="ov-err">{error}</p>}
+      {promoted && (
+        <p className="hc-promoted">
+          {t("homeConfig.promotedNow", { defaultValue: "{{o}} is live now, as version {{v}}.", o: s(promoted.option), v: promoted.version })}
+        </p>
+      )}
       {!data ? (
         !error && <p className="ov-page-sub">{t("homeConfig.loading", { defaultValue: "Loading …" })}</p>
       ) : (
@@ -218,7 +240,7 @@ const HomeConfigurations = () => {
           <h2 className="hc-h">{t("homeConfig.options", { defaultValue: "Planning options" })}</h2>
           {!(data.options || []).length ? (
             <p className="ov-page-sub">
-              {t("homeConfig.noOptions", { defaultValue: "No planning option. An edge creates one, based on the live version." })}
+              {t("homeConfig.noOptions", { defaultValue: "No planning option. Spaces or an edge creates one, based on the live version." })}
             </p>
           ) : (
             <div className="ov-tablewrap">
@@ -251,7 +273,28 @@ const HomeConfigurations = () => {
                         <br />
                         <small className="hc-dim">{o.updatedBy}</small>
                       </td>
-                      <td>
+                      <td className="hc-actions">
+                        {o.status === "open" &&
+                          (confirm === o.id ? (
+                            <>
+                              <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={() => promote(o.id)}>
+                                {t("homeConfig.promoteSure", { defaultValue: "Yes, make it live" })}
+                              </button>
+                              <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => setConfirm("")}>
+                                {t("homeConfig.cancel", { defaultValue: "Cancel" })}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ov-btn ov-btn--ghost"
+                              disabled={busy}
+                              title={t("homeConfig.promoteHelp", { defaultValue: "The option becomes the next version of the home's live configuration: its digital twin." })}
+                              onClick={() => setConfirm(o.id)}
+                            >
+                              {t("homeConfig.promote", { defaultValue: "Make live" })}
+                            </button>
+                          ))}
                         <button type="button" className="ov-btn ov-btn--ghost" onClick={() => download(o.id)}>
                           .ttl
                         </button>

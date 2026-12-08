@@ -252,7 +252,7 @@
   "homeConfig.what": "What changed",
   "homeConfig.when": "When",
   "homeConfig.options": "Planning options",
-  "homeConfig.noOptions": "No planning option. An edge creates one, based on the live version.",
+  "homeConfig.noOptions": "No planning option. Spaces or an edge creates one, based on the live version.",
   "homeConfig.option": "Option",
   "homeConfig.label": "Name",
   "homeConfig.basedOn": "Based on",
@@ -680,7 +680,7 @@
   "sp.tab.plan": "Plan",
   "sp.editing": "Every change is saved at once in this option.",
   "sp.readOnly": "The first change makes a new option from this one.",
-  "sp.promote": "Compare and promote",
+  "sp.promote": "Compare and make live",
   "sp.saving": "Saving…",
   "sp.conflict": "Someone else changed this option meanwhile. It has been read again; please repeat your change.",
   "sp.apply": "Apply",
@@ -731,5 +731,10 @@
   "sp.plan.clear": "Take the selected room off the plan",
   "sp.plan.noLevels": "No levels yet: add one in the outline.",
   "sp.plan.noRooms": "No rooms on this level yet.",
-  "sp.saved": "Saved in this option (version {{v}})"
+  "sp.saved": "Saved in this option (version {{v}})",
+  "homeConfig.promote": "Make live",
+  "homeConfig.promoteSure": "Yes, make it live",
+  "homeConfig.promoteHelp": "The option becomes the next version of the home's live configuration: its digital twin.",
+  "homeConfig.promotedNow": "{{o}} is live now, as version {{v}}.",
+  "homeConfig.cancel": "Cancel"
 }
