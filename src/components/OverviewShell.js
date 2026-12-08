@@ -297,10 +297,10 @@ const OverviewShell = ({
           <NavLink
             icon={IC.designer}
             label="Build environment"
-            to={designerView("spatial")}
-            external={isAuthenticated}
+            to="/spaces"
+            active={active === "spaces"}
             locked={!isAuthenticated}
-            help={h("rail.build", "Open the Designer on the building: levels, rooms, areas and zones.")}
+            help={h("rail.build", "The home's buildings, outdoor areas, levels and rooms: an outline, a plan per level, by the ontology's rules.")}
           />
           <NavLink
             icon={IC.bolt}
