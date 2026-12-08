@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldValue, flatten, guideLevels, guideOps, offered, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
-import { area, dropVertex, move, moveVertex, place, rect, splitEdge } from "../../src/spaces/plan.ts";
+import { area, dropVertex, inside, mark, move, moveVertex, place, rect, spotFor, splitEdge } from "../../src/spaces/plan.ts";
 
 const D = "https://digitalhome.cloud/ontology#", R = "https://w3id.org/rec#";
 const L = (en: string) => ({ en, de: en, fr: en });
@@ -80,4 +80,18 @@ test("draws rooms on a 10 cm grid and measures them", () => {
   const next = place([r], 9);
   assert.equal(next[0][0], 4.5);
   assert.equal(area(next), 9);
+});
+
+test("puts devices and points inside their room", () => {
+  const r = rect(0, 0, 3, 2);
+  assert.equal(inside([1, 1], r), true);
+  assert.equal(inside([4, 1], r), false);
+  const spots = [0, 1, 2, 3, 4, 5, 6].map((i) => spotFor(r, i));
+  for (const p of spots) assert.equal(inside(p, r), true);
+  assert.deepEqual(spots[0], [0.4, 0.4]);
+  assert.equal(new Set(spots.map((p) => p.join())).size > 3, true);
+  assert.deepEqual(spotFor(rect(0, 0, 0.5, 0.5), 3), [0.25, 0.25]);  // too small for a grid: the middle
+  assert.equal(mark(["dhc:SocketOutlet"]), "SO");
+  assert.equal(mark(["brick:Light"]), "LI");
+  assert.equal(mark([]), "•");
 });

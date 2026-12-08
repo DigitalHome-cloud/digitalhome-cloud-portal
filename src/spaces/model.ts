@@ -10,7 +10,7 @@ export interface Labels { en: string; de: string; fr: string }
 export interface Field { iri: string; type: "string" | "boolean" | "integer" | "decimal" | "json"; label: Labels; plan?: true }
 export interface SpaceClass { kind: Kind; label: Labels; fields: Field[] }
 export interface Rules { under: Record<Kind, Kind[]>; classes: Record<string, SpaceClass> }
-export interface Located { iri: string; id: string; label: string; types: string[] }
+export interface Located { iri: string; id: string; label: string; types: string[]; at?: [number, number] }
 export interface SpaceNode {
   iri: string; id: string; cls: string; kind: Kind; label: string;
   fields: Record<string, Value>; plan?: Array<[number, number]>;
@@ -24,7 +24,8 @@ export type Op =
   | { op: "retype"; iri: string; cls: string }
   | { op: "move"; iri: string; parent: string }
   | { op: "remove"; iri: string }
-  | { op: "geometry"; iri: string; points: Array<[number, number]> | null };
+  | { op: "geometry"; iri: string; points: Array<[number, number]> | null }
+  | { op: "place"; iri: string; at: [number, number] | null };
 
 const NS: Record<string, string> = {
   dhc: "https://digitalhome.cloud/ontology#", rec: "https://w3id.org/rec#", brick: "https://brickschema.org/schema/Brick#",

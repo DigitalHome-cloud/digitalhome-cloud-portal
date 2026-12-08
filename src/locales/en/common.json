@@ -723,7 +723,7 @@
   "sp.guide.make": "Make the outline ({{levels}} levels, {{rooms}} rooms)",
   "sp.guide.option": "Spaces",
   "sp.plan.level": "Level",
-  "sp.plan.help": "Drag a room or a corner. Double-click an edge's middle for a new corner, Alt-click a corner to drop it.",
+  "sp.plan.help": "Drag a room or a corner; double-click an edge's middle for a new corner, Alt-click a corner to drop it. Drag a device or point to where it is in its room.",
   "sp.plan.aria": "Plan of {{level}}",
   "sp.plan.split": "Double-click: a new corner here",
   "sp.plan.corner": "Drag to move, Alt-click to drop",
@@ -736,5 +736,6 @@
   "homeConfig.promoteSure": "Yes, make it live",
   "homeConfig.promoteHelp": "The option becomes the next version of the home's live configuration: its digital twin.",
   "homeConfig.promotedNow": "{{o}} is live now, as version {{v}}.",
-  "homeConfig.cancel": "Cancel"
+  "homeConfig.cancel": "Cancel",
+  "sp.plan.notPlaced": "not placed yet: drag it to where it is"
 }

@@ -66,3 +66,9 @@
 .sp-plan__mid { fill: var(--ov-amber); opacity: 0.6; cursor: copy; }
 .sp-plan__rest { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 .sp-saved { font-size: 0.8rem; color: var(--ov-green); }
+.sp-plan__item { cursor: grab; }
+.sp-plan__item circle { fill: var(--ov-bg); stroke: var(--ov-amber); }
+.sp-plan__item.is-loose circle { stroke-dasharray: 0.06 0.05; opacity: 0.75; }
+.sp-plan__item.is-hover circle { fill: rgba(201, 149, 79, 0.25); }
+.sp-plan__item text { fill: var(--ov-amber); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+.sp-plan__item .sp-plan__itemname { fill: var(--ov-text); font-family: "IBM Plex Sans", sans-serif; font-weight: 400; }

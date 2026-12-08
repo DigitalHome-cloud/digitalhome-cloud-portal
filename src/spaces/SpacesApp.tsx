@@ -162,7 +162,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
 
       {data && !noHouse && tab === "plan" && (
         <PlanView all={all} t={t} busy={busy} sel={sel} setSel={setSel}
-          onGeometry={(iri, points) => apply([{ op: "geometry", iri, points }])} />
+          onOps={(ops) => { apply(ops); }} />
       )}
     </div>
   );

@@ -61,3 +61,29 @@ export function view(all: Pt[][]): { x: number; y: number; w: number; h: number 
   const b = bounds(all.flat());
   return { x: b.x - 1, y: b.y - 1, w: Math.max(8, b.w + 2), h: Math.max(6, b.h + 2) };
 }
+
+/** Is p inside the outline (even-odd)? */
+export function inside(p: Pt, poly: Pt[]): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/** Where an item not yet placed is drawn: a grid inside the room, 0.6 m apart, else the middle. */
+export function spotFor(poly: Pt[], idx: number): Pt {
+  const b = bounds(poly);
+  const cells: Pt[] = [];
+  for (let y = b.y + 0.4; y < b.y + b.h - 0.2; y += 0.6) for (let x = b.x + 0.4; x < b.x + b.w - 0.2; x += 0.6) if (inside([x, y], poly)) cells.push([r2(x), r2(y)]);
+  if (cells.length) return cells[idx % cells.length];
+  return [r2(poly.reduce((s, q) => s + q[0], 0) / poly.length), r2(poly.reduce((s, q) => s + q[1], 0) / poly.length)];
+}
+
+/** A short mark for an item from its type: SocketOutlet → SO, Light → L. */
+export function mark(types: string[]): string {
+  const name = (types.find((t) => !/^(rdfs?|owl):/.test(t)) ?? "").replace(/^.*[:#/]/, "");
+  const caps = name.match(/[A-Z]/g) ?? [];
+  return (caps.length >= 2 ? caps.slice(0, 2).join("") : name.slice(0, 2)).toUpperCase() || "•";
+}

@@ -723,7 +723,7 @@
   "sp.guide.make": "Gliederung anlegen ({{levels}} Geschosse, {{rooms}} Räume)",
   "sp.guide.option": "Räume",
   "sp.plan.level": "Geschoss",
-  "sp.plan.help": "Ziehen Sie einen Raum oder eine Ecke. Doppelklick auf die Mitte einer Kante ergibt eine neue Ecke, Alt-Klick auf eine Ecke entfernt sie.",
+  "sp.plan.help": "Ziehen Sie einen Raum oder eine Ecke; Doppelklick auf die Mitte einer Kante ergibt eine neue Ecke, Alt-Klick auf eine Ecke entfernt sie. Ziehen Sie ein Gerät oder einen Punkt an seine Stelle im Raum.",
   "sp.plan.aria": "Grundriss von {{level}}",
   "sp.plan.split": "Doppelklick: hier eine neue Ecke",
   "sp.plan.corner": "Ziehen zum Verschieben, Alt-Klick zum Entfernen",
@@ -736,5 +736,6 @@
   "homeConfig.promoteSure": "Ja, übernehmen",
   "homeConfig.promoteHelp": "Die Variante wird die nächste Version der aktuellen Konfiguration: des digitalen Zwillings.",
   "homeConfig.promotedNow": "{{o}} ist jetzt live, als Version {{v}}.",
-  "homeConfig.cancel": "Abbrechen"
+  "homeConfig.cancel": "Abbrechen",
+  "sp.plan.notPlaced": "noch nicht platziert: an seine Stelle ziehen"
 }
