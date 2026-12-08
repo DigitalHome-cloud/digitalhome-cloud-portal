@@ -45,6 +45,12 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
     for (const o of c?.options ?? []) if (o.status === "open") list.push({ id: o.id, name: t("sp.option", { name: o.label || o.id }), option: true });
     setSources(list);
     setSource(pick ?? list[0]?.id ?? "");
+    if (!list.length) {
+      // nothing yet: the guide starts the home; its first change makes the configuration
+      const r = (await homeSpaces(homeId, null, true)) as Loaded & { rules?: Rules };
+      if (r.rules) setRules(r.rules);
+      setData({ id: "", kind: "none", version: "", tree: r.tree });
+    }
   }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
@@ -80,10 +86,8 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
         ? { option: data.id, baseVersion: Number(data.version), ops }
         : { ops, label: label ?? t("sp.newOption") });
       if (r.status === "ok") {
-        if (!editable) {
-          await loadSources(r.option);    // the new option is now the one shown
-        }
-        setData({ id: r.option, kind: "option", version: String(r.version), tree: r.tree });
+        if (!editable) await loadSources(r.option || undefined);   // the new option (or the first version) is now the one shown
+        if (r.option) setData({ id: r.option, kind: "option", version: String(r.version), tree: r.tree });
         setBusy(false);
         return r.refs ?? {};
       }
@@ -117,7 +121,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
             </button>
           ))}
         </div>
-        {data && <span className="ov-dim sp-state">{editable ? t("sp.editing") : t("sp.readOnly")}</span>}
+        {data && data.kind !== "none" && <span className="ov-dim sp-state">{editable ? t("sp.editing") : t("sp.readOnly")}</span>}
         {editable && <Link className="ov-btn ov-btn--ghost" to={`/configurations/?home=${encodeURIComponent(smartHomeId)}`}>{t("sp.promote")}</Link>}
         {busy && <span className="ov-dim">{t("sp.saving")}</span>}
       </div>

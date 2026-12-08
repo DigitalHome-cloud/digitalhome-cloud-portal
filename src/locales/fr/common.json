@@ -671,7 +671,7 @@
   "sp.title": "Espaces",
   "sp.intro": "Les bâtiments, espaces extérieurs, niveaux et pièces du logement, selon l'ontologie DHC. Les modifications sont enregistrées dans une option de planification ; elles rejoignent le jumeau numérique lorsque vous promouvez l'option.",
   "sp.noHome": "Choisissez d'abord un logement.",
-  "sp.noConfig": "Ce logement n'a pas encore de configuration. Publiez une conception ou créez-en une dans Configurations.",
+  "sp.noConfig": "Ce logement n'a pas encore de configuration. Décrivez-le ci-dessous : la première modification crée sa configuration, le logement lui-même en service et tout le reste dans une option de planification.",
   "sp.source": "Configuration",
   "sp.live": "En service {{v}} (lecture seule)",
   "sp.option": "Option : {{name}}",

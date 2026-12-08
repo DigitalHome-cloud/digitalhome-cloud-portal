@@ -671,7 +671,7 @@
   "sp.title": "Spaces",
   "sp.intro": "The home's buildings, outdoor areas, levels and rooms, by the DHC ontology. Changes are saved in a planning option; they reach the home's twin when the option is promoted.",
   "sp.noHome": "Choose a home first.",
-  "sp.noConfig": "This home has no configuration yet. Publish a design or seed one on Configurations.",
+  "sp.noConfig": "This home has no configuration yet. Describe it below: the first change makes its configuration, with the home itself live and everything else in a planning option.",
   "sp.source": "Configuration",
   "sp.live": "Live {{v}} (read only)",
   "sp.option": "Option: {{name}}",

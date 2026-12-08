@@ -671,7 +671,7 @@
   "sp.title": "Räume",
   "sp.intro": "Gebäude, Außenbereiche, Geschosse und Räume des Hauses, nach der DHC-Ontologie. Änderungen werden in einer Planungsoption gespeichert; in den digitalen Zwilling gelangen sie, wenn Sie die Option übernehmen.",
   "sp.noHome": "Wählen Sie zuerst ein Zuhause.",
-  "sp.noConfig": "Dieses Zuhause hat noch keine Konfiguration. Veröffentlichen Sie ein Design oder legen Sie eine unter Konfigurationen an.",
+  "sp.noConfig": "Dieses Zuhause hat noch keine Konfiguration. Beschreiben Sie es unten: Die erste Änderung legt die Konfiguration an – das Zuhause selbst live, alles Weitere in einer Planungsoption.",
   "sp.source": "Konfiguration",
   "sp.live": "Live {{v}} (nur lesen)",
   "sp.option": "Option: {{name}}",
