@@ -1,23 +1,37 @@
 /**
- * The optional plan of a level (darkfactory ADR 0025): each room's outline in
- * metres, saved as dhc:planGeometry (the area follows as dhc:floorAreaM2),
- * and the devices and points located in each room, saved as dhc:planPosition.
- * Drag a room to move it (its placed items move with it), a corner to
- * reshape it; double-click an edge's middle for a new corner, Alt-click a
- * corner to drop it. Drag an item to place it inside its room; items not yet
- * placed are drawn dashed on a grid. Rooms without an outline are listed
- * under the plan, to be placed on it.
+ * The plan of a level (darkfactory ADR 0025), in metres on a 10 cm grid.
+ *
+ * - Rooms: their outline (dhc:planGeometry, the area following as
+ *   dhc:floorAreaM2). Drag a room to move it (its placed items and openings
+ *   move with it), a corner to reshape it; double-click an edge's middle for
+ *   a new corner, Alt-click a corner to drop it.
+ * - Walls: the outlines, drawn as walls: an edge another room shares is an
+ *   inner wall, any other an outer one.
+ * - Doors and windows (rec:Door, rec:Window with dhc:planOpening): with the
+ *   door or window tool, click a wall; drag one to slide it along its room's
+ *   walls; select one to change its width or remove it.
+ * - Devices and points located in a room (dhc:planPosition): drag one to
+ *   place it inside its room; those not placed yet sit dashed on a grid.
+ * - Zoom with the buttons or the wheel, pan by dragging the background, and
+ *   full screen.
  */
 import * as React from "react";
-import { area, dropVertex, inside, mark, move, moveVertex, place, spotFor, splitEdge, view, type Pt } from "./plan";
-import type { Located, Op, SpaceNode, flatten } from "./model";
+import {
+  WALL, area, dropVertex, inside, mark, move, moveVertex, nearestEdge, openingOn, place, sharedEdges, spotFor, splitEdge, swing, view, type Pt,
+} from "./plan";
+import type { Located, Op, Opening, SpaceNode, flatten } from "./model";
 
 type TFn = (key: string, vars?: Record<string, unknown>) => string;
+type Tool = "select" | "door" | "window";
 type Drag =
   | { what: "room"; iri: string; mode: "move" | number; from: Pt; start: Pt[] }
   | { what: "item"; iri: string; room: Pt[]; from: Pt; start: Pt }
+  | { what: "opening"; iri: string; room: Pt[]; from: Pt; start: Pt; width: number }
+  | { what: "pan"; from: [number, number]; centre: Pt }
   | null;
 const r2 = (v: number) => Math.round(v * 100) / 100;
+const pts = (p: Pt[]) => p.map((q) => q.join(",")).join(" ");
+const ZOOM = { min: 0.5, max: 12 };
 
 export const PlanView: React.FC<{
   all: ReturnType<typeof flatten>; t: TFn; busy: boolean; sel: string; setSel: (iri: string) => void;
@@ -32,51 +46,94 @@ export const PlanView: React.FC<{
   const [spots, setSpots] = React.useState<Record<string, Pt>>({});
   const [drag, setDrag] = React.useState<Drag>(null);
   const [hover, setHover] = React.useState("");
+  const [tool, setTool] = React.useState<Tool>("select");
+  const [opening, setOpening] = React.useState("");          // the selected door or window
+  const [zoom, setZoom] = React.useState(1);
+  const [centre, setCentre] = React.useState<Pt | null>(null);
+  const [full, setFull] = React.useState(false);
   const svg = React.useRef<SVGSVGElement>(null);
+  const frame = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => { setDraft({}); setSpots({}); }, [all]);   // a saved tree replaces the drafts
+  React.useEffect(() => { setZoom(1); setCentre(null); setOpening(""); }, [levelIri]);
+  React.useEffect(() => {
+    const on = () => setFull(document.fullscreenElement === frame.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+
   const shape = (n: SpaceNode): Pt[] | undefined => draft[n.iri] ?? (n.plan as Pt[] | undefined);
   const drawn = rooms.filter((r) => shape(r));
-  const box = React.useMemo(() => view(rooms.map((r) => (r.plan as Pt[] | undefined)).filter(Boolean) as Pt[][]), [rooms]);
+  const base = React.useMemo(() => view(rooms.map((r) => (r.plan as Pt[] | undefined)).filter(Boolean) as Pt[][]), [rooms]);
+  const c: Pt = centre ?? [base.x + base.w / 2, base.y + base.h / 2];
+  const box = { w: base.w / zoom, h: base.h / zoom, x: c[0] - base.w / zoom / 2, y: c[1] - base.h / zoom / 2 };
+  const stroke = Math.max(box.w, box.h) / 300;
+  const shared = React.useMemo(() => sharedEdges(drawn.map((r) => shape(r)!)), [drawn, draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Where an item is drawn: being dragged, saved, or on the room's grid (dashed). */
+  /** While a room is dragged, what it carries moves with it. */
+  const carried = (room: SpaceNode, p: Pt): Pt => {
+    if (drag?.what === "room" && drag.mode === "move" && drag.iri === room.iri && draft[room.iri]) {
+      return [p[0] + draft[room.iri][0][0] - drag.start[0][0], p[1] + draft[room.iri][0][1] - drag.start[0][1]];
+    }
+    return p;
+  };
   const spotOf = (l: Located, room: SpaceNode, idx: number): { at: Pt; placed: boolean } => {
     if (spots[l.iri]) return { at: spots[l.iri], placed: true };
-    const p = shape(room)!;
-    if (l.at) {
-      // a room being dragged carries its placed items with it
-      if (drag?.what === "room" && drag.mode === "move" && drag.iri === room.iri && draft[room.iri]) {
-        const dx = draft[room.iri][0][0] - drag.start[0][0], dy = draft[room.iri][0][1] - drag.start[0][1];
-        return { at: [l.at[0] + dx, l.at[1] + dy], placed: true };
-      }
-      return { at: l.at, placed: true };
-    }
-    return { at: spotFor(p, idx), placed: false };
+    if (l.at) return { at: carried(room, l.at), placed: true };
+    return { at: spotFor(shape(room)!, idx), placed: false };
   };
+  const openingAt = (o: Opening, room: SpaceNode): Pt | undefined => spots[o.iri] ?? (o.at ? carried(room, o.at) : undefined);
 
-  const at = (e: React.PointerEvent): Pt => {
+  const at = (e: { clientX: number; clientY: number }): Pt => {
     const m = svg.current?.getScreenCTM();
     if (!m) return [0, 0];
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
     return [p.x, p.y];
   };
+  const capture = (e: React.PointerEvent) => (e.target as Element).setPointerCapture?.(e.pointerId);
+
   const downRoom = (e: React.PointerEvent, n: SpaceNode, mode: "move" | number) => {
     if (busy) return;
     e.stopPropagation();
-    const pts = shape(n)!;
-    if (typeof mode === "number" && e.altKey) { const next = dropVertex(pts, mode); if (next !== pts) onOps([{ op: "geometry", iri: n.iri, points: next }]); return; }
-    setSel(n.iri);
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    setDrag({ what: "room", iri: n.iri, mode, from: at(e), start: pts });
+    const p = shape(n)!;
+    if (tool !== "select" && mode === "move") {
+      // a click inside a room with the door or window tool: on its nearest wall
+      const w = tool === "door" ? 0.9 : 1.2;
+      onOps([{ op: "addOpening", room: n.iri, cls: tool === "door" ? "rec:Door" : "rec:Window", at: nearestEdge(at(e), p).foot.map(r2) as Pt, width: w, label: t(`sp.plan.${tool}`) }]);
+      return;
+    }
+    if (typeof mode === "number" && e.altKey) { const next = dropVertex(p, mode); if (next !== p) onOps([{ op: "geometry", iri: n.iri, points: next }]); return; }
+    setSel(n.iri); setOpening("");
+    capture(e);
+    setDrag({ what: "room", iri: n.iri, mode, from: at(e), start: p });
   };
   const downItem = (e: React.PointerEvent, l: Located, room: SpaceNode, start: Pt) => {
+    if (busy || tool !== "select") return;
+    e.stopPropagation();
+    capture(e);
+    setDrag({ what: "item", iri: l.iri, room: shape(room)!, from: at(e), start });
+  };
+  const downOpening = (e: React.PointerEvent, o: Opening, room: SpaceNode, start: Pt) => {
     if (busy) return;
     e.stopPropagation();
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    setDrag({ what: "item", iri: l.iri, room: shape(room)!, from: at(e), start });
+    setOpening(o.iri); setSel(room.iri);
+    capture(e);
+    setDrag({ what: "opening", iri: o.iri, room: shape(room)!, from: at(e), start, width: o.width ?? 0.9 });
+  };
+  const downBackground = (e: React.PointerEvent) => {
+    setOpening("");
+    capture(e);
+    setDrag({ what: "pan", from: [e.clientX, e.clientY], centre: c });
   };
   const moving = (e: React.PointerEvent) => {
     if (!drag) return;
+    if (drag.what === "pan") {
+      const r = svg.current?.getBoundingClientRect();
+      if (!r) return;
+      const s = Math.max(box.w / r.width, box.h / r.height);
+      setCentre([drag.centre[0] - (e.clientX - drag.from[0]) * s, drag.centre[1] - (e.clientY - drag.from[1]) * s]);
+      return;
+    }
     const [x, y] = at(e);
     const dx = x - drag.from[0], dy = y - drag.from[1];
     if (drag.what === "item") {
@@ -84,32 +141,63 @@ export const PlanView: React.FC<{
       if (inside(next, drag.room)) setSpots((s) => ({ ...s, [drag.iri]: next }));    // it stays in its room
       return;
     }
+    if (drag.what === "opening") {
+      const foot = nearestEdge([drag.start[0] + dx, drag.start[1] + dy], drag.room).foot;   // it slides along the walls
+      setSpots((s) => ({ ...s, [drag.iri]: [r2(foot[0]), r2(foot[1])] }));
+      return;
+    }
     setDraft((d) => ({ ...d, [drag.iri]: drag.mode === "move" ? move(drag.start, dx, dy) : moveVertex(drag.start, drag.mode as number, dx, dy) }));
   };
   const up = () => {
     if (!drag) return;
     setDrag(null);
-    if (drag.what === "item") {
+    if (drag.what === "pan") return;
+    if (drag.what === "item" || drag.what === "opening") {
       const p = spots[drag.iri];
-      if (p && (p[0] !== drag.start[0] || p[1] !== drag.start[1])) onOps([{ op: "place", iri: drag.iri, at: p }]);
+      if (p && (p[0] !== drag.start[0] || p[1] !== drag.start[1])) {
+        onOps([drag.what === "item" ? { op: "place", iri: drag.iri, at: p } : { op: "moveOpening", iri: drag.iri, at: p }]);
+      }
       return;
     }
-    const pts = draft[drag.iri];
-    if (!pts || JSON.stringify(pts) === JSON.stringify(drag.start)) return;
-    const ops: Op[] = [{ op: "geometry", iri: drag.iri, points: pts }];
+    const next = draft[drag.iri];
+    if (!next || JSON.stringify(next) === JSON.stringify(drag.start)) return;
+    const ops: Op[] = [{ op: "geometry", iri: drag.iri, points: next }];
     if (drag.mode === "move") {
-      const dx = pts[0][0] - drag.start[0][0], dy = pts[0][1] - drag.start[0][1];
+      const dx = next[0][0] - drag.start[0][0], dy = next[0][1] - drag.start[0][1];
       const room = rooms.find((r) => r.iri === drag.iri);
       for (const l of room?.located ?? []) if (l.at) ops.push({ op: "place", iri: l.iri, at: [r2(l.at[0] + dx), r2(l.at[1] + dy)] });
+      for (const o of room?.openings ?? []) if (o.at) ops.push({ op: "moveOpening", iri: o.iri, at: [r2(o.at[0] + dx), r2(o.at[1] + dy)] });
     }
     onOps(ops);
   };
 
+  const zoomBy = (f: number, about?: Pt) => {
+    const z = Math.max(ZOOM.min, Math.min(ZOOM.max, zoom * f));
+    if (about) {
+      // keep the point under the pointer where it is
+      const k = zoom / z;
+      setCentre([about[0] + (c[0] - about[0]) * k, about[1] + (c[1] - about[1]) * k]);
+    }
+    setZoom(z);
+  };
+  // the wheel zooms the plan, not the page (a passive React listener can't prevent that)
+  React.useEffect(() => {
+    const el = svg.current;
+    if (!el) return undefined;
+    const wheel = (e: WheelEvent) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, at(e)); };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  });
+  const fullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else frame.current?.requestFullscreen?.().catch(() => undefined);
+  };
+
   if (!levels.length) return <p className="ov-dim">{t("sp.plan.noLevels")}</p>;
-  const stroke = Math.max(box.w, box.h) / 300;
+  const selOpening = rooms.flatMap((r) => (r.openings ?? []).map((o) => ({ o, r }))).find((x) => x.o.iri === opening);
 
   return (
-    <div className="sp-plan">
+    <div ref={frame} className={`sp-plan ${full ? "is-full" : ""} ${tool !== "select" ? `is-${tool}` : ""}`}>
       <div className="sp-bar">
         <label className="sp-field">
           <span>{t("sp.plan.level")}</span>
@@ -117,8 +205,25 @@ export const PlanView: React.FC<{
             {levels.map((l) => <option key={l.iri} value={l.iri}>{l.label}</option>)}
           </select>
         </label>
-        <span className="ov-dim">{t("sp.plan.help")}</span>
+        <div className="sp-tools" role="toolbar" aria-label={t("sp.plan.tools")}>
+          {(["select", "door", "window"] as const).map((k) => (
+            <button key={k} type="button" className={`ov-btn ${tool === k ? "ov-btn--primary" : "ov-btn--ghost"}`} aria-pressed={tool === k}
+              title={t(`sp.plan.tool.${k}`)} onClick={() => setTool(k)}>
+              {k === "select" ? "↖" : k === "door" ? "◜" : "▭"} {t(`sp.plan.${k}`)}
+            </button>
+          ))}
+        </div>
+        <div className="sp-tools" role="toolbar" aria-label={t("sp.plan.zoom")}>
+          <button type="button" className="ov-btn ov-btn--ghost" title={t("sp.plan.zoomOut")} aria-label={t("sp.plan.zoomOut")} onClick={() => zoomBy(1 / 1.4)}>−</button>
+          <span className="ov-dim sp-zoom">{Math.round(zoom * 100)} %</span>
+          <button type="button" className="ov-btn ov-btn--ghost" title={t("sp.plan.zoomIn")} aria-label={t("sp.plan.zoomIn")} onClick={() => zoomBy(1.4)}>+</button>
+          <button type="button" className="ov-btn ov-btn--ghost" title={t("sp.plan.fit")} onClick={() => { setZoom(1); setCentre(null); }}>{t("sp.plan.fitShort")}</button>
+          <button type="button" className="ov-btn ov-btn--ghost" title={full ? t("sp.plan.exitFull") : t("sp.plan.full")} aria-label={full ? t("sp.plan.exitFull") : t("sp.plan.full")} onClick={fullscreen}>
+            {full ? "⤡" : "⤢"}
+          </button>
+        </div>
       </div>
+      <p className="ov-dim sp-plan__help">{t(tool === "select" ? "sp.plan.help" : "sp.plan.helpOpening")}</p>
       <svg ref={svg} className="sp-plan__svg" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} onPointerMove={moving} onPointerUp={up} onPointerLeave={up}
         role="img" aria-label={t("sp.plan.aria", { level: level?.label ?? "" })}>
         <defs>
@@ -126,14 +231,57 @@ export const PlanView: React.FC<{
             <path d="M 1 0 L 0 0 0 1" fill="none" className="sp-plan__grid" strokeWidth={stroke / 2} />
           </pattern>
         </defs>
-        <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="url(#sp-grid)" />
-        {drawn.map((r) => {
+        <rect x={box.x - box.w} y={box.y - box.h} width={box.w * 3} height={box.h * 3} fill="url(#sp-grid)" className="sp-plan__bg" onPointerDown={downBackground} />
+
+        {/* the rooms: fill, then their walls */}
+        {drawn.map((r, k) => {
           const p = shape(r)!;
-          const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
           const on = sel === r.iri;
           return (
             <g key={r.iri} className={`sp-plan__room ${on ? "is-sel" : ""}`}>
-              <polygon points={p.map((q) => q.join(",")).join(" ")} strokeWidth={stroke * 1.5} onPointerDown={(e) => downRoom(e, r, "move")} />
+              <polygon points={pts(p)} onPointerDown={(e) => downRoom(e, r, "move")} />
+              {p.map((q, i) => {
+                const n = p[(i + 1) % p.length];
+                return <line key={i} x1={q[0]} y1={q[1]} x2={n[0]} y2={n[1]} className={`sp-plan__wall ${shared[k]?.[i] ? "is-inner" : ""}`}
+                  strokeWidth={shared[k]?.[i] ? WALL.inner : WALL.outer} pointerEvents="none" />;
+              })}
+            </g>
+          );
+        })}
+
+        {/* doors and windows, cut into the walls */}
+        {drawn.map((r) => (r.openings ?? []).map((o) => {
+          const q = openingAt(o, r);
+          if (!q) return null;
+          const g = openingOn(shape(r)!, q, o.width ?? (o.kind === "door" ? 0.9 : 1.2));
+          const on = opening === o.iri;
+          const cut = WALL.outer + 0.04;
+          const s = o.kind === "door" ? swing(g.a, g.b, g.n) : null;
+          const off = (k: number): [Pt, Pt] => [[g.a[0] + g.n[0] * k, g.a[1] + g.n[1] * k], [g.b[0] + g.n[0] * k, g.b[1] + g.n[1] * k]];
+          return (
+            <g key={o.iri} className={`sp-plan__opening is-${o.kind} ${on ? "is-sel" : ""}`} onPointerDown={(e) => downOpening(e, o, r, q)}>
+              <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} strokeWidth={cut} className="sp-plan__cut" />
+              {s ? (
+                <>
+                  <line x1={g.a[0]} y1={g.a[1]} x2={s.leaf[0]} y2={s.leaf[1]} strokeWidth={stroke * 1.4} />
+                  <polyline points={pts(s.arc)} strokeWidth={stroke * 0.8} fill="none" className="sp-plan__swing" />
+                </>
+              ) : (
+                [-0.05, 0.05].map((k) => { const [a, b] = off(k); return <line key={k} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={stroke} />; })
+              )}
+              <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} strokeWidth={Math.max(cut, 0.4)} className="sp-plan__grab" />
+              <title>{`${o.label || t(`sp.plan.${o.kind}`)} · ${g.width.toFixed(2)} m`}</title>
+            </g>
+          );
+        }))}
+
+        {/* names, areas and corner handles above the walls */}
+        {drawn.map((r) => {
+          const p = shape(r)!;
+          const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
+          const on = sel === r.iri && tool === "select";
+          return (
+            <g key={r.iri} className="sp-plan__labels">
               <text x={cx} y={cy} fontSize={stroke * 11} textAnchor="middle" pointerEvents="none">{r.label}</text>
               <text x={cx} y={cy + stroke * 14} fontSize={stroke * 9} textAnchor="middle" pointerEvents="none" className="sp-plan__m2">{area(p)} m²</text>
               {on && p.map((q, i) => {
@@ -149,7 +297,8 @@ export const PlanView: React.FC<{
             </g>
           );
         })}
-        {/* the devices and points, above every room so they can always be grabbed */}
+
+        {/* the devices and points, on top so they can always be grabbed */}
         {drawn.map((r) => r.located.map((l, i) => {
           const { at: q, placed } = spotOf(l, r, i);
           const rad = Math.max(0.16, stroke * 5);
@@ -166,6 +315,23 @@ export const PlanView: React.FC<{
           );
         }))}
       </svg>
+
+      {selOpening && (
+        <div className="sp-plan__opening-form">
+          <strong>{selOpening.o.label || t(`sp.plan.${selOpening.o.kind}`)}</strong>
+          <span className="ov-dim">{t("sp.plan.inRoom", { room: selOpening.r.label })}</span>
+          <label className="sp-field sp-field--row">
+            <span>{t("sp.plan.width")}</span>
+            <input key={selOpening.o.iri + (selOpening.o.width ?? "")} className="ov-input sp-num" type="number" min={0.3} max={6} step={0.05}
+              defaultValue={selOpening.o.width ?? (selOpening.o.kind === "door" ? 0.9 : 1.2)} disabled={busy}
+              onBlur={(e) => { const w = Number(e.target.value); if (w >= 0.3 && w <= 6 && w !== selOpening.o.width) onOps([{ op: "moveOpening", iri: selOpening.o.iri, width: w }]); }}
+              onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          </label>
+          <button type="button" className="ov-btn ov-btn--ghost sp-remove" disabled={busy}
+            onClick={() => { onOps([{ op: "removeOpening", iri: selOpening.o.iri }]); setOpening(""); }}>{t("sp.remove")}</button>
+        </div>
+      )}
+
       <div className="sp-plan__rest">
         {rooms.filter((r) => !shape(r)).map((r) => (
           <button key={r.iri} type="button" className="ov-chip" disabled={busy} title={t("sp.plan.place")}
@@ -173,7 +339,7 @@ export const PlanView: React.FC<{
             + {r.label}{r.located.length ? ` (${r.located.length})` : ""}
           </button>
         ))}
-        {sel && drawn.some((r) => r.iri === sel) && (
+        {sel && drawn.some((r) => r.iri === sel) && tool === "select" && !selOpening && (
           <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => onOps([{ op: "geometry", iri: sel, points: null }])}>{t("sp.plan.clear")}</button>
         )}
         {!rooms.length && <span className="ov-dim">{t("sp.plan.noRooms")}</span>}

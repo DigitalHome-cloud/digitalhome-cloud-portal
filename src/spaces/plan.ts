@@ -87,3 +87,73 @@ export function mark(types: string[]): string {
   const caps = name.match(/[A-Z]/g) ?? [];
   return (caps.length >= 2 ? caps.slice(0, 2).join("") : name.slice(0, 2)).toUpperCase() || "•";
 }
+
+/* -- walls, doors and windows -------------------------------------------- */
+
+export const WALL = { outer: 0.25, inner: 0.12 };
+
+/** The point on edge i of the outline nearest to p, with how far along it is (0..1) and how far away. */
+export function nearestEdge(p: Pt, poly: Pt[]): { i: number; a: Pt; b: Pt; t: number; foot: Pt; dist: number } {
+  let best = { i: 0, a: poly[0], b: poly[1 % poly.length], t: 0, foot: poly[0], dist: Infinity };
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
+    const foot: Pt = [a[0] + dx * t, a[1] + dy * t];
+    const dist = Math.hypot(p[0] - foot[0], p[1] - foot[1]);
+    if (dist < best.dist) best = { i, a, b, t, foot, dist };
+  });
+  return best;
+}
+
+/** Which edges of each outline another room shares (an inner wall), on the same level. */
+export function sharedEdges(polys: Pt[][], tol = 0.06): boolean[][] {
+  const near = (p: Pt, a: Pt, b: Pt) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy || 1;
+    const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+    const f: Pt = [a[0] + dx * t, a[1] + dy * t];
+    return { t, d: Math.hypot(p[0] - f[0], p[1] - f[1]) };
+  };
+  return polys.map((poly, k) => poly.map((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return polys.some((other, m) => m !== k && other.some((c, j) => {
+      const d = other[(j + 1) % other.length];
+      const pc = near(c, a, b), pd = near(d, a, b);
+      if (pc.d > tol || pd.d > tol) return false;                       // not on the same line
+      const lo = Math.max(0, Math.min(pc.t, pd.t)), hi = Math.min(1, Math.max(pc.t, pd.t));
+      return (hi - lo) * len > 0.2;                                     // overlapping by more than 20 cm
+    }));
+  }));
+}
+
+/**
+ * A door or window on its room's nearest wall: the gap's ends, the wall's
+ * direction, and the normal into the room (for a door's swing).
+ */
+export function openingOn(poly: Pt[], at: Pt, width: number) {
+  const e = nearestEdge(at, poly);
+  const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], len = Math.hypot(dx, dy) || 1;
+  const u: Pt = [dx / len, dy / len];
+  const w = Math.min(width, len);
+  const c = Math.max(w / 2, Math.min(len - w / 2, e.t * len));          // the whole gap stays on the wall
+  const a: Pt = [e.a[0] + u[0] * (c - w / 2), e.a[1] + u[1] * (c - w / 2)];
+  const b: Pt = [e.a[0] + u[0] * (c + w / 2), e.a[1] + u[1] * (c + w / 2)];
+  let n: Pt = [-u[1], u[0]];
+  const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  if (!inside([mid[0] + n[0] * 0.05, mid[1] + n[1] * 0.05], poly)) n = [-n[0], -n[1]];
+  return { edge: e.i, a, b, u, n, centre: mid, width: w };
+}
+
+/** A door's swing: the leaf from the hinge (a) into the room, and the arc to the other jamb, as points. */
+export function swing(a: Pt, b: Pt, n: Pt): { leaf: Pt; arc: Pt[] } {
+  const w = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const leaf: Pt = [a[0] + n[0] * w, a[1] + n[1] * w];
+  const start = Math.atan2(b[1] - a[1], b[0] - a[0]), end = Math.atan2(n[1], n[0]);
+  let d = end - start;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  const arc: Pt[] = [];
+  for (let k = 0; k <= 12; k++) { const g = start + (d * k) / 12; arc.push([a[0] + Math.cos(g) * w, a[1] + Math.sin(g) * w]); }
+  return { leaf, arc };
+}

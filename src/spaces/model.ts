@@ -11,10 +11,11 @@ export interface Field { iri: string; type: "string" | "boolean" | "integer" | "
 export interface SpaceClass { kind: Kind; label: Labels; fields: Field[] }
 export interface Rules { under: Record<Kind, Kind[]>; classes: Record<string, SpaceClass> }
 export interface Located { iri: string; id: string; label: string; types: string[]; at?: [number, number] }
+export interface Opening { iri: string; id: string; cls: string; kind: "door" | "window"; label: string; at?: [number, number]; width?: number }
 export interface SpaceNode {
   iri: string; id: string; cls: string; kind: Kind; label: string;
   fields: Record<string, Value>; plan?: Array<[number, number]>;
-  children: SpaceNode[]; located: Located[]; proLevel?: string;
+  children: SpaceNode[]; located: Located[]; openings?: Opening[]; proLevel?: string;
 }
 export interface Tree { site: SpaceNode | null; loose: SpaceNode[]; suggestions: Array<{ say: string; ops: Op[] }> }
 export type Op =
@@ -25,7 +26,10 @@ export type Op =
   | { op: "move"; iri: string; parent: string }
   | { op: "remove"; iri: string }
   | { op: "geometry"; iri: string; points: Array<[number, number]> | null }
-  | { op: "place"; iri: string; at: [number, number] | null };
+  | { op: "place"; iri: string; at: [number, number] | null }
+  | { op: "addOpening"; room: string; cls: string; at: [number, number]; width?: number; label?: string; ref?: string }
+  | { op: "moveOpening"; iri: string; at?: [number, number]; width?: number }
+  | { op: "removeOpening"; iri: string };
 
 const NS: Record<string, string> = {
   dhc: "https://digitalhome.cloud/ontology#", rec: "https://w3id.org/rec#", brick: "https://brickschema.org/schema/Brick#",

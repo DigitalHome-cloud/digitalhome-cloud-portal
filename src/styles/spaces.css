@@ -58,7 +58,7 @@
 .sp-plan__svg { width: 100%; height: min(70vh, 640px); background: var(--ov-panel); border: 1px solid var(--ov-line);
   border-radius: 6px; touch-action: none; user-select: none; }
 .sp-plan__grid { stroke: var(--ov-line); }
-.sp-plan__room polygon { fill: rgba(98, 182, 201, 0.10); stroke: var(--ov-cyan); cursor: move; }
+.sp-plan__room polygon { fill: rgba(98, 182, 201, 0.08); stroke: none; cursor: move; }
 .sp-plan__room.is-sel polygon { fill: rgba(98, 182, 201, 0.22); }
 .sp-plan__room text { fill: var(--ov-text); font-family: "IBM Plex Sans", sans-serif; }
 .sp-plan__room .sp-plan__m2 { fill: var(--ov-muted); }
@@ -72,3 +72,24 @@
 .sp-plan__item.is-hover circle { fill: rgba(201, 149, 79, 0.25); }
 .sp-plan__item text { fill: var(--ov-amber); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
 .sp-plan__item .sp-plan__itemname { fill: var(--ov-text); font-family: "IBM Plex Sans", sans-serif; font-weight: 400; }
+
+.sp-tools { display: flex; align-items: center; gap: 0.25rem; }
+.sp-zoom { font: 0.75rem "IBM Plex Mono", monospace; min-width: 3.2rem; text-align: center; }
+.sp-plan__help { margin: 0; font-size: 0.78rem; }
+.sp-plan__bg { cursor: grab; }
+.sp-plan.is-door .sp-plan__room polygon, .sp-plan.is-window .sp-plan__room polygon { cursor: crosshair; }
+.sp-plan__wall { stroke: var(--ov-text); stroke-linecap: square; opacity: 0.85; }
+.sp-plan__wall.is-inner { opacity: 0.6; }
+.sp-plan__room.is-sel .sp-plan__wall { stroke: var(--ov-cyan); opacity: 1; }
+.sp-plan__opening { cursor: ew-resize; }
+.sp-plan__opening .sp-plan__cut { stroke: var(--ov-panel); }
+.sp-plan__opening line, .sp-plan__opening polyline { stroke: var(--ov-text); }
+.sp-plan__opening.is-window line:not(.sp-plan__cut):not(.sp-plan__grab) { stroke: var(--ov-cyan); }
+.sp-plan__opening .sp-plan__swing { stroke-dasharray: 0.08 0.06; opacity: 0.7; }
+.sp-plan__opening .sp-plan__grab { stroke: transparent; }
+.sp-plan__opening.is-sel line:not(.sp-plan__cut):not(.sp-plan__grab), .sp-plan__opening.is-sel polyline { stroke: var(--ov-amber); }
+.sp-plan__opening-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.5rem 0.8rem;
+  border: 1px solid var(--ov-amber); border-radius: 6px; font-size: 0.85rem; }
+.sp-field--row { flex-direction: row; align-items: center; gap: 0.4rem; }
+.sp-plan.is-full { background: var(--ov-bg); padding: 1rem; height: 100vh; box-sizing: border-box; }
+.sp-plan.is-full .sp-plan__svg { flex: 1; height: auto; min-height: 0; }

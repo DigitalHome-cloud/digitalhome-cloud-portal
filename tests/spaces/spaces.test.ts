@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldValue, flatten, guideLevels, guideOps, offered, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
-import { area, dropVertex, inside, mark, move, moveVertex, place, rect, spotFor, splitEdge } from "../../src/spaces/plan.ts";
+import { area, dropVertex, inside, mark, move, moveVertex, nearestEdge, openingOn, place, rect, sharedEdges, spotFor, splitEdge, swing } from "../../src/spaces/plan.ts";
 
 const D = "https://digitalhome.cloud/ontology#", R = "https://w3id.org/rec#";
 const L = (en: string) => ({ en, de: en, fr: en });
@@ -94,4 +94,24 @@ test("puts devices and points inside their room", () => {
   assert.equal(mark(["dhc:SocketOutlet"]), "SO");
   assert.equal(mark(["brick:Light"]), "LI");
   assert.equal(mark([]), "•");
+});
+
+test("draws walls, doors and windows", () => {
+  const a = rect(0, 0, 4, 3), b = rect(4, 0, 3, 3), c = rect(0, 5, 2, 2);
+  const shared = sharedEdges([a, b, c]);
+  assert.deepEqual(shared[0], [false, true, false, false]);            // a's east wall is b's west wall
+  assert.deepEqual(shared[1], [false, false, false, true]);
+  assert.deepEqual(shared[2], [false, false, false, false]);
+  const e = nearestEdge([3.9, 1.2], a);
+  assert.equal(e.i, 1);
+  assert.deepEqual(e.foot, [4, 1.2]);
+  const d = openingOn(a, [4, 0.1], 0.9);                               // near a corner: the gap stays on the wall
+  assert.equal(d.edge, 1);
+  assert.deepEqual(d.a.map((v) => Math.round(v * 100) / 100), [4, 0]);
+  assert.deepEqual(d.b.map((v) => Math.round(v * 100) / 100), [4, 0.9]);
+  assert.deepEqual(d.n, [-1, 0]);                                       // into the room
+  const s = swing(d.a, d.b, d.n);
+  assert.deepEqual(s.leaf.map((v) => Math.round(v * 100) / 100), [3.1, 0]);
+  assert.equal(s.arc.length, 13);
+  assert.deepEqual(s.arc[0].map((v) => Math.round(v * 100) / 100), [4, 0.9]);
 });
