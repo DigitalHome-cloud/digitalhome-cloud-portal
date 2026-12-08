@@ -353,14 +353,6 @@ const OverviewShell = ({
             locked={!isAuthenticated}
             help={h("rail.labels", "Make and print every label: board strips, QR codes, cable labels, and your own designs with NF C 15-100 symbols.")}
           />
-          <NavLink
-            icon={IC.link}
-            label="Link an edge"
-            to="/link"
-            active={active === "link"}
-            locked={!isAuthenticated}
-            help={h("rail.link", "Link an edge (a home server or your PC) to your account with the code it shows.")}
-          />
 
           <div className="ov-group">Run</div>
           <NavLink icon={IC.operator} label="Control Center" soon help={h("rail.control", "Coming: run your home: what is on, what is wrong, what to switch.")} />
@@ -381,7 +373,7 @@ const OverviewShell = ({
             helpOff={h("switch.off", "Hints are off: turn them on again here.")}
           />
 
-          <div className="ov-group">Account</div>
+          <div className="ov-group">Settings</div>
           {isAuthenticated ? (
             <>
               <NavLink
@@ -397,6 +389,13 @@ const OverviewShell = ({
                 to="/organisation"
                 active={active === "organisation"}
                 help={h("rail.organisation", "Who owns your homes and keeps their catalogue: its members, homes and linked systems.")}
+              />
+              <NavLink
+                icon={IC.link}
+                label="Link an edge"
+                to="/link"
+                active={active === "link"}
+                help={h("rail.link", "Link an edge (a home server or your PC) to your account with the code it shows.")}
               />
               <NavLink icon={IC.signOut} label="Sign out" onClick={signOut} help={h("rail.signout", "Sign out on this browser.")} />
             </>
