@@ -678,7 +678,7 @@
   "sp.newOption": "Espaces",
   "sp.tab.outline": "Structure",
   "sp.tab.plan": "Plan",
-  "sp.editing": "Les modifications sont enregistrées dans cette option.",
+  "sp.editing": "Chaque modification est enregistrée aussitôt dans cette option.",
   "sp.readOnly": "La première modification crée une nouvelle option à partir de celle-ci.",
   "sp.promote": "Comparer et promouvoir",
   "sp.saving": "Enregistrement…",
@@ -722,7 +722,6 @@
   "sp.guide.outdoor": "Quels espaces extérieurs y a-t-il ?",
   "sp.guide.make": "Créer la structure ({{levels}} niveaux, {{rooms}} pièces)",
   "sp.guide.option": "Espaces",
-  "sp.guide.again": "Ajouter un bâtiment avec le guide",
   "sp.plan.level": "Niveau",
   "sp.plan.help": "Faites glisser une pièce ou un coin. Double-cliquez au milieu d'un bord pour un nouveau coin, Alt-clic sur un coin pour le retirer.",
   "sp.plan.aria": "Plan de {{level}}",
@@ -731,5 +730,6 @@
   "sp.plan.place": "Placer sur le plan",
   "sp.plan.clear": "Retirer la pièce sélectionnée du plan",
   "sp.plan.noLevels": "Pas encore de niveau : ajoutez-en un dans la structure.",
-  "sp.plan.noRooms": "Pas encore de pièce à ce niveau."
+  "sp.plan.noRooms": "Pas encore de pièce à ce niveau.",
+  "sp.saved": "Enregistré dans cette option (version {{v}})"
 }

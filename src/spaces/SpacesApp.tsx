@@ -36,7 +36,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [problems, setProblems] = React.useState<string[]>([]);
-  const [guide, setGuide] = React.useState(false);
+  const [saved, setSaved] = React.useState<{ option: string; version: string } | null>(null);
 
   const loadSources = React.useCallback(async (pick?: string) => {
     const c = (await configurations(homeId)) as { live?: string; versions?: Array<{ id: string; version?: string }>; options?: Array<{ id: string; label?: string; status?: string }> };
@@ -44,7 +44,8 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
     if (c?.live) list.push({ id: c.live, name: t("sp.live", { v: c.versions?.find((v) => v.id === c.live)?.version ?? "" }), option: false });
     for (const o of c?.options ?? []) if (o.status === "open") list.push({ id: o.id, name: t("sp.option", { name: o.label || o.id }), option: true });
     setSources(list);
-    setSource(pick ?? list[0]?.id ?? "");
+    // the newest open option is where the work is; the live version otherwise
+    setSource(pick ?? [...list].reverse().find((x) => x.option)?.id ?? list[0]?.id ?? "");
     if (!list.length) {
       // nothing yet: the guide starts the home; its first change makes the configuration
       const r = (await homeSpaces(homeId, null, true)) as Loaded & { rules?: Rules };
@@ -55,7 +56,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
 
   React.useEffect(() => {
     if (!homeId) return;
-    setSources(null); setData(null); setSel(""); setError(""); setProblems([]);
+    setSources(null); setData(null); setSel(""); setError(""); setProblems([]); setSaved(null);
     loadSources().catch((e) => { setError(message(e)); setSources([]); });
   }, [homeId, loadSources]);
 
@@ -75,7 +76,8 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
   const tree = data?.tree ?? null;
   const all = React.useMemo(() => flatten(tree), [tree]);
   const picked = sel ? find(tree, sel)?.n ?? null : null;
-  const noHouse = !!data && !all.some((x) => x.n.kind === "building");
+  // the guide is for a home with nothing yet: no building, and no option being worked on
+  const noHouse = !!data && !all.some((x) => x.n.kind === "building") && !sources?.some((x) => x.option);
 
   /** Send ops: into the open option, or into a new one made from the live configuration. */
   const apply = async (ops: Op[], label?: string): Promise<Record<string, string> | null> => {
@@ -87,7 +89,10 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
         : { ops, label: label ?? t("sp.newOption") });
       if (r.status === "ok") {
         if (!editable) await loadSources(r.option || undefined);   // the new option (or the first version) is now the one shown
-        if (r.option) setData({ id: r.option, kind: "option", version: String(r.version), tree: r.tree });
+        if (r.option) {
+          setData({ id: r.option, kind: "option", version: String(r.version), tree: r.tree });
+          setSaved({ option: sources?.find((x) => x.id === r.option)?.name ?? r.option, version: String(r.version) });
+        }
         setBusy(false);
         return r.refs ?? {};
       }
@@ -123,7 +128,8 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
         </div>
         {data && data.kind !== "none" && <span className="ov-dim sp-state">{editable ? t("sp.editing") : t("sp.readOnly")}</span>}
         {editable && <Link className="ov-btn ov-btn--ghost" to={`/configurations/?home=${encodeURIComponent(smartHomeId)}`}>{t("sp.promote")}</Link>}
-        {busy && <span className="ov-dim">{t("sp.saving")}</span>}
+        {busy ? <span className="ov-dim">{t("sp.saving")}</span>
+          : saved && saved.version === data?.version && <span className="sp-saved">✓ {t("sp.saved", { v: saved.version })}</span>}
       </div>
 
       {!sources.length && <p className="ov-dim">{t("sp.noConfig")}</p>}
@@ -137,17 +143,16 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
         </div>
       ))}
 
-      {data && (noHouse || guide) && (
+      {data && noHouse && (
         <GuidePanel rules={rules} tree={tree} lang={lang} t={t} busy={busy} homeName={tree?.site?.label || smartHomeId}
-          onCancel={noHouse ? undefined : () => setGuide(false)}
-          onDone={async (g) => { if (await apply(guideOps(g, tree, rules, lang), t("sp.guide.option"))) setGuide(false); }} />
+          onDone={(g) => { apply(guideOps(g, tree, rules, lang), t("sp.guide.option")); }} />
       )}
 
       {data && !noHouse && tab === "outline" && (
         <div className="sp-main">
           <Outline all={all} rules={rules} tree={tree!} lang={lang} t={t} sel={sel} setSel={setSel} busy={busy}
             onAdd={async (parent, cls, label) => { const refs = await apply([{ op: "add", ...(parent ? { parent: parent.iri } : {}), cls, label, ref: "new" }]); if (refs?.new) setSel(refs.new); }}
-            onGuide={() => setGuide(true)} />
+          />
           {picked ? (
             <SpaceForm key={picked.iri + data.version} n={picked} rules={rules} tree={tree!} lang={lang} t={t} busy={busy} homeId={homeId}
               onOps={(ops) => apply(ops)} onRemoved={() => setSel("")} />
@@ -169,8 +174,8 @@ type TFn = (key: string, vars?: Record<string, unknown>) => string;
 
 const Outline: React.FC<{
   all: ReturnType<typeof flatten>; rules: Rules | null; tree: Tree; lang: "en" | "de" | "fr"; t: TFn; sel: string; busy: boolean;
-  setSel: (iri: string) => void; onAdd: (parent: SpaceNode | null, cls: string, label: string) => void; onGuide: () => void;
-}> = ({ all, rules, tree, lang, t, sel, setSel, busy, onAdd, onGuide }) => {
+  setSel: (iri: string) => void; onAdd: (parent: SpaceNode | null, cls: string, label: string) => void;
+}> = ({ all, rules, tree, lang, t, sel, setSel, busy, onAdd }) => {
   const [adding, setAdding] = React.useState<string | null>(null);   // the parent's iri, "" for the top
   const [cls, setCls] = React.useState("");
   const [name, setName] = React.useState("");
@@ -223,7 +228,6 @@ const Outline: React.FC<{
       {tree.loose.length > 0 && <p className="ov-dim sp-note">{t("sp.loose", { n: tree.loose.length })}</p>}
       <div className="sp-outline__foot">
         {!tree.site && <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => open("")}>{t("sp.addHome")}</button>}
-        {tree.site && <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={onGuide}>{t("sp.guide.again")}</button>}
       </div>
       {adding === "" && addForm}
     </div>
@@ -316,8 +320,8 @@ const SpaceForm: React.FC<{
 
 const GuidePanel: React.FC<{
   rules: Rules | null; tree: Tree | null; lang: "en" | "de" | "fr"; t: TFn; busy: boolean; homeName: string;
-  onDone: (g: Guide) => void; onCancel?: () => void;
-}> = ({ rules, tree, lang, t, busy, homeName, onDone, onCancel }) => {
+  onDone: (g: Guide) => void;
+}> = ({ rules, tree, lang, t, busy, homeName, onDone }) => {
   const ofKind = (k: string) => (rules ? Object.entries(rules.classes).filter(([, c]) => c.kind === k).map(([iri]) => short(iri))
     .sort((a, b) => nameOf(rules, a, lang).localeCompare(nameOf(rules, b, lang), lang)) : []);
   const houses = ofKind("building"), rooms = ofKind("room"), outdoor = ofKind("outdoor");
@@ -387,7 +391,6 @@ const GuidePanel: React.FC<{
         <button type="button" className="ov-btn ov-btn--primary" disabled={busy || !rules} onClick={() => onDone(g)}>
           {t("sp.guide.make", { levels: g.levels.length, rooms: count })}
         </button>
-        {onCancel && <button type="button" className="ov-btn ov-btn--ghost" onClick={onCancel}>{t("sp.cancel")}</button>}
       </div>
     </section>
   );

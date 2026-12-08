@@ -678,7 +678,7 @@
   "sp.newOption": "Spaces",
   "sp.tab.outline": "Outline",
   "sp.tab.plan": "Plan",
-  "sp.editing": "Changes are saved in this option.",
+  "sp.editing": "Every change is saved at once in this option.",
   "sp.readOnly": "The first change makes a new option from this one.",
   "sp.promote": "Compare and promote",
   "sp.saving": "Saving…",
@@ -722,7 +722,6 @@
   "sp.guide.outdoor": "Which outdoor areas are there?",
   "sp.guide.make": "Make the outline ({{levels}} levels, {{rooms}} rooms)",
   "sp.guide.option": "Spaces",
-  "sp.guide.again": "Add a building with the guide",
   "sp.plan.level": "Level",
   "sp.plan.help": "Drag a room or a corner. Double-click an edge's middle for a new corner, Alt-click a corner to drop it.",
   "sp.plan.aria": "Plan of {{level}}",
@@ -731,5 +730,6 @@
   "sp.plan.place": "Place it on the plan",
   "sp.plan.clear": "Take the selected room off the plan",
   "sp.plan.noLevels": "No levels yet: add one in the outline.",
-  "sp.plan.noRooms": "No rooms on this level yet."
+  "sp.plan.noRooms": "No rooms on this level yet.",
+  "sp.saved": "Saved in this option (version {{v}})"
 }

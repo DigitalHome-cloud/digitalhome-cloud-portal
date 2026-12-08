@@ -678,7 +678,7 @@
   "sp.newOption": "Räume",
   "sp.tab.outline": "Gliederung",
   "sp.tab.plan": "Grundriss",
-  "sp.editing": "Änderungen werden in dieser Option gespeichert.",
+  "sp.editing": "Jede Änderung wird sofort in dieser Option gespeichert.",
   "sp.readOnly": "Die erste Änderung legt eine neue Option daraus an.",
   "sp.promote": "Vergleichen und übernehmen",
   "sp.saving": "Wird gespeichert…",
@@ -722,7 +722,6 @@
   "sp.guide.outdoor": "Welche Außenbereiche gibt es?",
   "sp.guide.make": "Gliederung anlegen ({{levels}} Geschosse, {{rooms}} Räume)",
   "sp.guide.option": "Räume",
-  "sp.guide.again": "Gebäude mit der Anleitung hinzufügen",
   "sp.plan.level": "Geschoss",
   "sp.plan.help": "Ziehen Sie einen Raum oder eine Ecke. Doppelklick auf die Mitte einer Kante ergibt eine neue Ecke, Alt-Klick auf eine Ecke entfernt sie.",
   "sp.plan.aria": "Grundriss von {{level}}",
@@ -731,5 +730,6 @@
   "sp.plan.place": "Im Grundriss platzieren",
   "sp.plan.clear": "Ausgewählten Raum aus dem Grundriss nehmen",
   "sp.plan.noLevels": "Noch keine Geschosse: Legen Sie eines in der Gliederung an.",
-  "sp.plan.noRooms": "Noch keine Räume auf diesem Geschoss."
+  "sp.plan.noRooms": "Noch keine Räume auf diesem Geschoss.",
+  "sp.saved": "In dieser Option gespeichert (Version {{v}})"
 }

@@ -65,3 +65,4 @@
 .sp-plan__corner { fill: var(--ov-bg); stroke: var(--ov-cyan); stroke-width: 0.03; cursor: grab; }
 .sp-plan__mid { fill: var(--ov-amber); opacity: 0.6; cursor: copy; }
 .sp-plan__rest { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.sp-saved { font-size: 0.8rem; color: var(--ov-green); }
