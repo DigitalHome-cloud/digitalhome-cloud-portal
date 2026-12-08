@@ -18,10 +18,10 @@ import "../styles/overview.css";
 // takes them out; Link to says what powers, connects or serves what.
 
 const MODES = [
-  ["identify", "inv.mode.identify", "Identify"],
-  ["put", "inv.mode.put", "Put in"],
-  ["out", "inv.mode.out", "Take out"],
-  ["link", "inv.mode.link", "Link to"],
+  ["identify", "inv.mode.identify", "Identify", "Scan a label to open its card: a device, a place or an article."],
+  ["put", "inv.mode.put", "Put in", "Scan a place, then the devices that go in it."],
+  ["out", "inv.mode.out", "Take out", "Scan devices to take them out of their place."],
+  ["link", "inv.mode.link", "Link to", "Say what powers, connects or serves what: scan one device, then the other."],
 ];
 
 function Identify() {
@@ -52,8 +52,9 @@ function Modes({ mode, setMode }) {
   return (
     <>
       <div className="inv-seg" role="tablist">
-        {MODES.map(([id, key, fallback]) => (
+        {MODES.map(([id, key, fallback, help]) => (
           <button key={id} type="button" role="tab" aria-selected={mode === id}
+            data-help={t(`help.scan.${id}`, { defaultValue: help })}
             className={`inv-seg__option${mode === id ? " inv-seg__option--on" : ""}`} onClick={() => setMode(id)}>
             {t(key, { defaultValue: fallback })}</button>
         ))}

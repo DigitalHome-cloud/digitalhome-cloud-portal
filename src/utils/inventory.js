@@ -24,8 +24,11 @@ const Q = {
 async function call(field, op, args = {}) {
   try {
     const r = await generateClient().graphql({ query: Q[field], variables: { op, args: JSON.stringify(args) } });
-    const out = r.data[field];
-    return typeof out === "string" ? JSON.parse(out) : out;
+    // the functions answer JSON.stringify(...) into an AWSJSON field, which
+    // AppSync encodes once more: unwrap until it is no longer a string
+    let out = r.data[field];
+    while (typeof out === "string") out = JSON.parse(out);
+    return out;
   } catch (e) {
     // AppSync answers a refusal as errors[]; show its sentence, not the wrapper
     const msg = e?.errors?.[0]?.message || e?.message || String(e);

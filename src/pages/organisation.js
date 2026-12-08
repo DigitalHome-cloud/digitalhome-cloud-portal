@@ -47,14 +47,14 @@ function OrgPanel({ org, all, onChange }) {
         <h2>{org.name}</h2>
         <span className="ov-pill">{t(`inv.org.role.${org.role}`, { defaultValue: org.role })}</span>
       </div>
-      <p className="ov-dim">{CLASSES.find(([c]) => c === org.recClass)?.[2] || org.recClass}{org.personalOf ? ` · ${t("inv.org.personal", { defaultValue: "your own" })}` : ""} · <span className="invp-code">{org.orgId}</span></p>
+      <p className="ov-dim">{CLASSES.find(([c]) => c === org.recClass)?.[2] || org.recClass}{org.personalOf && org.personalOf !== "platform" ? ` · ${t("inv.org.personal", { defaultValue: "your own" })}` : ""} · <span className="invp-code">{org.orgId}</span></p>
       {admin && (
         <div className="inv-form">
           <input className="ov-input" value={name} onChange={(e) => setName(e.target.value)} aria-label={t("inv.cat.name", { defaultValue: "Name" })} />
           <select className="inv-select" value={recClass} onChange={(e) => setRecClass(e.target.value)}>
             {CLASSES.map(([c, key, fb]) => <option key={c} value={c}>{t(key, { defaultValue: fb })}</option>)}
           </select>
-          <button type="button" className="ov-btn ov-btn--ghost" disabled={busy || (name === org.name && recClass === org.recClass) || !name.trim()}
+          <button type="button" data-help={t("help.org.save", { defaultValue: "Save the organisation's name and kind." })} className="ov-btn ov-btn--ghost" disabled={busy || (name === org.name && recClass === org.recClass) || !name.trim()}
             onClick={() => run(() => api.change("update", { orgId: org.orgId, name: name.trim(), recClass }))}>{t("inv.save", { defaultValue: "Save" })}</button>
         </div>
       )}
@@ -95,7 +95,7 @@ function OrgPanel({ org, all, onChange }) {
                       <option value="member">{t("inv.org.role.member", { defaultValue: "member" })}</option>
                     </select>
                   </td>
-                  <td><button type="button" className="ov-btn ov-btn--ghost" disabled={busy}
+                  <td><button type="button" data-help={t("help.org.remove", { defaultValue: "Remove this person from the organisation; their own homes stay theirs." })} className="ov-btn ov-btn--ghost" disabled={busy}
                     onClick={() => run(() => api.change("removeMember", { orgId: org.orgId, sub: m.sub }))}>{t("inv.org.remove", { defaultValue: "Remove" })}</button></td>
                 </tr>
               ))}
@@ -103,7 +103,7 @@ function OrgPanel({ org, all, onChange }) {
           </table>
           <div className="inv-form">
             <input className="ov-input" type="email" placeholder={t("inv.org.email", { defaultValue: "E-mail of someone signed up" })} value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button type="button" className="ov-btn ov-btn--ghost" disabled={busy || !email.trim()}
+            <button type="button" data-help={t("help.org.add", { defaultValue: "Add someone who has signed up, by their e-mail, as a member." })} className="ov-btn ov-btn--ghost" disabled={busy || !email.trim()}
               onClick={() => run(async () => { await api.change("addMember", { orgId: org.orgId, email: email.trim() }); setEmail(""); })}>{t("inv.org.add", { defaultValue: "Add member" })}</button>
           </div>
         </>
@@ -145,7 +145,7 @@ const OrganisationPage = () => {
               <h3>{t("inv.org.new", { defaultValue: "A new organisation" })}</h3>
               <div className="inv-form">
                 <input className="ov-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("inv.cat.name", { defaultValue: "Name" })} />
-                <button type="button" className="ov-btn ov-btn--primary" disabled={!name.trim()} onClick={create}>{t("inv.org.create", { defaultValue: "Create" })}</button>
+                <button type="button" data-help={t("help.org.create", { defaultValue: "Create a new organisation (a company); you are its admin." })} className="ov-btn ov-btn--primary" disabled={!name.trim()} onClick={create}>{t("inv.org.create", { defaultValue: "Create" })}</button>
               </div>
             </div>
           </div>

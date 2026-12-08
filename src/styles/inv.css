@@ -48,3 +48,4 @@
 .invp-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ov-line); vertical-align: top; }
 .invp-phone { max-width: 34rem; margin: 0 auto; padding: 1rem; }
 @media (max-width: 640px) { .invp-table .invp-hide-s { display: none; } }
+

@@ -118,10 +118,10 @@ function BoxCard({ tenantId, id, homeId }) {
       {putIn ? (
         <>
           <PutIn tenantId={tenantId} place={{ kind: "box", tenantId, id: b.id, name: b.name }} />
-          <button type="button" className="ov-btn ov-btn--ghost" onClick={() => { setPutIn(false); setRound((r) => r + 1); }}>{inv.t("ne.stop")}</button>
+          <button type="button" data-help={t("help.t.stop", { defaultValue: "Stop putting devices in here." })} className="ov-btn ov-btn--ghost" onClick={() => { setPutIn(false); setRound((r) => r + 1); }}>{inv.t("ne.stop")}</button>
         </>
       ) : (
-        <button type="button" className="ov-btn ov-btn--primary" onClick={() => setPutIn(true)}>{t("inv.putIn", { defaultValue: "Put in" })}</button>
+        <button type="button" data-help={t("help.t.putIn", { defaultValue: "Scan devices one after the other to put them in this place." })} className="ov-btn ov-btn--primary" onClick={() => setPutIn(true)}>{t("inv.putIn", { defaultValue: "Put in" })}</button>
       )}
     </div>
   );

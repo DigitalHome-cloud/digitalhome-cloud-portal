@@ -95,7 +95,7 @@ export function DevicesTab() {
             <option value="">{t("inv.devices.noPlace", { defaultValue: "No place yet" })}</option>
             {(places.data || []).map((b) => <option key={b.id} value={b.id}>{b.parentName ? `${b.parentName} · ` : ""}{b.name}</option>)}
           </select>
-          <button type="button" className="ov-btn ov-btn--primary" disabled={busy || !add.articleId} onClick={receive}>
+          <button type="button" data-help={t("help.devices.add", { defaultValue: "Record this device in the home, in the place you chose, as one of the article." })} className="ov-btn ov-btn--primary" disabled={busy || !add.articleId} onClick={receive}>
             {t("inv.devices.addBtn", { defaultValue: "Add" })}</button>
         </div>
         {!(articles.data || []).length && articles.data && (
@@ -140,9 +140,9 @@ export function DevicesTab() {
           <h3>{t("inv.import.title", { defaultValue: "The old device list" })}</h3>
           <p className="ov-dim">{t("inv.import.how", { defaultValue: "Brings the devices recorded before the inventory over: one article per model, one device per serial number, in the room of the same name. Look first, then bring them over; running it again brings nothing twice." })}</p>
           <div className="invp-row">
-            <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => importOld(true)}>{t("inv.import.look", { defaultValue: "Look" })}</button>
+            <button type="button" data-help={t("help.import.look", { defaultValue: "Show what would be brought over from the old device list, without changing anything." })} className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => importOld(true)}>{t("inv.import.look", { defaultValue: "Look" })}</button>
             {plan?.dryRun && plan.plan.some((p) => p.action === "import") && (
-              <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={() => importOld(false)}>
+              <button type="button" data-help={t("help.import.go", { defaultValue: "Bring the old devices over: one article per model, one device per serial number." })} className="ov-btn ov-btn--primary" disabled={busy} onClick={() => importOld(false)}>
                 {t("inv.import.go", { defaultValue: "Bring them over" })}</button>
             )}
           </div>
@@ -212,7 +212,7 @@ export function CatalogueTab() {
       <p className="ov-dim">{t("inv.cat.about", { defaultValue: "The catalogue of {{org}}: every home of the organisation shares it. A device is one of an article.", org: here.orgName })}</p>
       {admin && !edit && (
         <div className="invp-row">
-          <button type="button" className="ov-btn ov-btn--primary" onClick={() => setEdit({ ...EMPTY })}>{t("inv.cat.new", { defaultValue: "New article" })}</button>
+          <button type="button" data-help={t("help.cat.new", { defaultValue: "Add an article to your organisation's catalogue: every home of the organisation sees it." })} className="ov-btn ov-btn--primary" onClick={() => setEdit({ ...EMPTY })}>{t("inv.cat.new", { defaultValue: "New article" })}</button>
         </div>
       )}
       {edit && (
@@ -230,7 +230,7 @@ export function CatalogueTab() {
           </div>
           {edit.sameAs && <p className="ov-dim">{t("inv.cat.sameAs", { defaultValue: "From the Marketplace:" })} <code>{edit.sameAs}</code></p>}
           <div className="invp-row">
-            <button type="button" className="ov-btn ov-btn--primary" disabled={busy || !edit.name.trim() || !edit.category} onClick={save}>{t("inv.save", { defaultValue: "Save" })}</button>
+            <button type="button" data-help={t("help.cat.save", { defaultValue: "Save the article for all homes of the organisation." })} className="ov-btn ov-btn--primary" disabled={busy || !edit.name.trim() || !edit.category} onClick={save}>{t("inv.save", { defaultValue: "Save" })}</button>
             <button type="button" className="ov-btn ov-btn--ghost" onClick={() => setEdit(null)}>{t("inventory.action.cancel", { defaultValue: "Cancel" })}</button>
           </div>
           {!edit.id && (
@@ -239,13 +239,13 @@ export function CatalogueTab() {
               <div className="inv-form">
                 <input className="ov-input" type="search" value={market.q} onChange={(e) => setMarket({ ...market, q: e.target.value })}
                   onKeyDown={(e) => e.key === "Enter" && findMarket()} placeholder={t("inv.find", { defaultValue: "Find…" })} />
-                <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={findMarket}>{t("inv.find", { defaultValue: "Find…" })}</button>
+                <button type="button" data-help={t("help.cat.find", { defaultValue: "Search the Marketplace for this device." })} className="ov-btn ov-btn--ghost" disabled={busy} onClick={findMarket}>{t("inv.find", { defaultValue: "Find…" })}</button>
               </div>
               <ul className="inv-list">
                 {(market.hits || []).slice(0, 20).map((m) => (
                   <li key={m.article} className="inv-list__row">
                     <span><strong>{m.description || m.modelNumber}</strong> <span className="ov-dim">· {m.brand} · {m.modelNumber}</span></span>
-                    <button type="button" className="ov-btn ov-btn--ghost" onClick={() => adopt(m)}>{t("inv.cat.take", { defaultValue: "Take" })}</button>
+                    <button type="button" data-help={t("help.cat.take", { defaultValue: "Take the Marketplace's data into the article; it stays linked to the Marketplace entry." })} className="ov-btn ov-btn--ghost" onClick={() => adopt(m)}>{t("inv.cat.take", { defaultValue: "Take" })}</button>
                   </li>
                 ))}
                 {market.hits && !market.hits.length && <li className="ov-dim">{t("tp.none", { defaultValue: "Nothing found." })}</li>}
@@ -278,8 +278,8 @@ export function CatalogueTab() {
                 <td>{a.onHand}</td>
                 {admin && (
                   <td className="invp-row">
-                    <button type="button" className="ov-btn ov-btn--ghost" onClick={() => setEdit({ ...EMPTY, ...a, sameAs: a.sameAs || "" })}>{t("inventory.action.modify", { defaultValue: "Modify" })}</button>
-                    {!a.onHand && <button type="button" className="ov-btn ov-btn--danger" disabled={busy} onClick={() => remove(a)}>{t("inventory.action.delete", { defaultValue: "Delete" })}</button>}
+                    <button type="button" data-help={t("help.cat.modify", { defaultValue: "Change the article for every home of the organisation." })} className="ov-btn ov-btn--ghost" onClick={() => setEdit({ ...EMPTY, ...a, sameAs: a.sameAs || "" })}>{t("inventory.action.modify", { defaultValue: "Modify" })}</button>
+                    {!a.onHand && <button type="button" data-help={t("help.cat.delete", { defaultValue: "Remove the article; only possible while no device of it is recorded." })} className="ov-btn ov-btn--danger" disabled={busy} onClick={() => remove(a)}>{t("inventory.action.delete", { defaultValue: "Delete" })}</button>}
                   </td>
                 )}
               </tr>
@@ -327,7 +327,7 @@ export function PlacesTab() {
     <React.Fragment key={b.id}>
       <li className="inv-list__row" style={{ marginLeft: `${depth * 1.2}rem` }}>
         <span><Link className="ov-link" to={boxHref(b.id)}>{b.name}</Link> <span className="ov-dim">· {kindName(`bx.kind.${b.kind}`)}</span></span>
-        {b.kind !== "room" && <button type="button" className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => remove(b)}>{t("inventory.action.delete", { defaultValue: "Delete" })}</button>}
+        {b.kind !== "room" && <button type="button" data-help={t("help.places.delete", { defaultValue: "Remove this place; the devices in it stay in the home, without a place." })} className="ov-btn ov-btn--ghost" disabled={busy} onClick={() => remove(b)}>{t("inventory.action.delete", { defaultValue: "Delete" })}</button>}
       </li>
       {under(b.id).map((c) => tree(c, depth + 1))}
     </React.Fragment>
@@ -339,7 +339,7 @@ export function PlacesTab() {
       <div className="invp-card">
         <h3>{t("inv.places.rooms", { defaultValue: "Rooms and areas" })}</h3>
         <p className="ov-dim">{t("inv.places.how", { defaultValue: "The rooms and areas come from the home's live configuration. Sync them after a change in the Designer; a room that left it stays until it is empty." })}</p>
-        <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={sync}>{t("inv.places.sync", { defaultValue: "Sync rooms from the twin" })}</button>
+        <button type="button" data-help={t("help.places.sync", { defaultValue: "Read the rooms and areas of the live configuration and make them the home's top places." })} className="ov-btn ov-btn--primary" disabled={busy} onClick={sync}>{t("inv.places.sync", { defaultValue: "Sync rooms from the twin" })}</button>
         {note}
         {gone.length > 0 && <p className="ov-err">{t("inv.places.gone", { defaultValue: "No longer in the live configuration:" })} {gone.map((g) => g.name).join(", ")}</p>}
         {places.error && <p className="ov-err">{places.error}</p>}
@@ -361,7 +361,7 @@ export function PlacesTab() {
               {INNER_KINDS.map((k) => <option key={k} value={k}>{kindName(`bx.kind.${k}`)}</option>)}
             </select>
             <input className="inv-input" style={{ maxWidth: "14rem" }} placeholder={t("inv.cat.name", { defaultValue: "Name" })} value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
-            <button type="button" className="ov-btn ov-btn--primary" disabled={busy || !add.parentId || !add.name.trim()} onClick={save}>{t("inv.devices.addBtn", { defaultValue: "Add" })}</button>
+            <button type="button" data-help={t("help.places.add", { defaultValue: "Add a cabinet, shelf or box inside the place you chose." })} className="ov-btn ov-btn--primary" disabled={busy || !add.parentId || !add.name.trim()} onClick={save}>{t("inv.devices.addBtn", { defaultValue: "Add" })}</button>
           </div>
         </div>
       )}
@@ -394,14 +394,14 @@ export function LabelsTab() {
       <div className="invp-card">
         <h3>{t("inv.labels.rooms", { defaultValue: "Labels for the rooms" })}</h3>
         <p className="ov-dim">{t("inv.labels.roomsHow", { defaultValue: "One label per room and area, for the door: scanned, it shows what is in the room, and Put in files a device there. A room that has its label keeps it." })}</p>
-        <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={rooms}>{t("inv.labels.roomsBtn", { defaultValue: "Print the room labels" })}</button>
+        <button type="button" data-help={t("help.labels.rooms", { defaultValue: "Print one label per room and area, for the door: scanned, it shows what is inside." })} className="ov-btn ov-btn--primary" disabled={busy} onClick={rooms}>{t("inv.labels.roomsBtn", { defaultValue: "Print the room labels" })}</button>
       </div>
       <div className="invp-card">
         <h3>{t("inv.labels.blank", { defaultValue: "Labels for devices" })}</h3>
         <p className="ov-dim">{t("inv.labels.blankHow", { defaultValue: "Blank labels: stick one on a device, scan it, and say which device it is." })}</p>
         <div className="inv-form">
           <input className="inv-input inv-input--num" type="number" min={1} max={200} value={n} onChange={(e) => setN(e.target.value)} />
-          <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={blank}>{t("inv.labels.blankBtn", { defaultValue: "Print blank labels" })}</button>
+          <button type="button" data-help={t("help.labels.blank", { defaultValue: "Print labels with fresh codes: stick one on a device, scan it, say which device it is." })} className="ov-btn ov-btn--primary" disabled={busy} onClick={blank}>{t("inv.labels.blankBtn", { defaultValue: "Print blank labels" })}</button>
         </div>
       </div>
       {note}
