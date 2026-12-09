@@ -8,7 +8,7 @@ export type Lang = "en" | "de" | "fr";
 export type Value = string | number | boolean | Array<[number, number]>;
 export interface Labels { en: string; de: string; fr: string }
 export interface Field { iri: string; type: "string" | "boolean" | "integer" | "decimal" | "json"; label: Labels; plan?: true }
-export interface SpaceClass { kind: Kind; label: Labels; fields: Field[] }
+export interface SpaceClass { kind: Kind; label: Labels; group?: string; fields: Field[] }
 export interface Rules { under: Record<Kind, Kind[]>; classes: Record<string, SpaceClass> }
 export interface Located { iri: string; id: string; label: string; types: string[]; at?: [number, number] }
 export interface Opening { iri: string; id: string; cls: string; kind: "door" | "window"; label: string; at?: [number, number]; width?: number }
@@ -82,7 +82,9 @@ export function fieldValue(f: Field, raw: string | boolean): Value | null {
 /* -- the first-time guide ---------------------------------------------------- */
 
 export interface GuideLevel { key: string; cls: string; label: string; number: number; rooms: string[] }
-export interface Guide { home: string; house: string; building: string; levels: GuideLevel[]; outdoor: string[] }
+export interface Guide { home: string; house: string; building: string; levels: GuideLevel[]; outbuildings: string[]; outdoor: string[] }
+/** An outbuilding (a shed, a greenhouse, a pool house), as opposed to a house. */
+export const isOutbuilding = (rules: Rules | null, cls: string) => long(cls) === NS.dhc + "Outbuilding" || classOf(rules, cls)?.group === NS.dhc + "Outbuilding";
 
 /** The levels a house of `above` storeys has, with a basement and an attic if wanted. */
 export function guideLevels(above: number, basement: boolean, attic: boolean, names: { basement: string; ground: string; upper: (n: number) => string; attic: string }, keep: GuideLevel[] = []): GuideLevel[] {
@@ -94,7 +96,7 @@ export function guideLevels(above: number, basement: boolean, attic: boolean, na
   return out;
 }
 
-/** The guide's answers as one list of ops: the home (unless there is one), the house, its levels and rooms, outdoor areas. */
+/** The guide's answers as one list of ops: the home (unless there is one), the house, its levels and rooms, other buildings, outdoor areas. */
 export function guideOps(g: Guide, tree: Tree | null, rules: Rules | null, lang: Lang): Op[] {
   const ops: Op[] = [];
   let site = tree?.site?.iri;
@@ -110,6 +112,7 @@ export function guideOps(g: Guide, tree: Tree | null, rules: Rules | null, lang:
       ops.push({ op: "add", parent: `$l${i}`, cls, label: total > 1 ? `${name} ${n}` : name });
     }
   });
+  for (const cls of g.outbuildings) ops.push({ op: "add", parent: site, cls, label: nameOf(rules, cls, lang) });
   for (const cls of g.outdoor) ops.push({ op: "add", parent: site, cls, label: nameOf(rules, cls, lang) });
   return ops;
 }

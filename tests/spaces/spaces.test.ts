@@ -2,17 +2,19 @@
 // pickers, form values and the plan's geometry. Every name is invented.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fieldValue, flatten, guideLevels, guideOps, offered, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
+import { fieldValue, flatten, guideLevels, guideOps, isOutbuilding, offered, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
 import { area, dropVertex, inside, mark, move, moveVertex, nearestEdge, openingOn, place, rect, sharedEdges, spotFor, splitEdge, swing } from "../../src/spaces/plan.ts";
 
 const D = "https://digitalhome.cloud/ontology#", R = "https://w3id.org/rec#";
 const L = (en: string) => ({ en, de: en, fr: en });
 const RULES: Rules = {
-  under: { site: ["building", "outdoor"], building: ["level"], level: ["room"], outdoor: [], room: [] },
+  under: { site: ["building", "outdoor"], building: ["level"], level: ["room"], outdoor: ["outdoor"], room: [] },
   classes: {
     [D + "DigitalHome"]: { kind: "site", label: L("Home"), fields: [] },
     [D + "DetachedHouse"]: { kind: "building", label: L("Detached house"), fields: [] },
     [D + "Garden"]: { kind: "outdoor", label: L("Garden"), fields: [{ iri: D + "fenced", type: "boolean", label: L("Fenced") }] },
+    [D + "Outbuilding"]: { kind: "building", label: L("Outbuilding"), fields: [] },
+    [D + "Greenhouse"]: { kind: "building", label: L("Greenhouse"), group: D + "Outbuilding", fields: [] },
     [R + "Level"]: { kind: "level", label: L("Level"), fields: [{ iri: D + "levelNumber", type: "integer", label: L("Level number") }] },
     [R + "BasementLevel"]: { kind: "level", label: L("Basement"), fields: [] },
     [R + "Bedroom"]: { kind: "room", label: L("Bedroom"), fields: [{ iri: D + "floorAreaM2", type: "decimal", label: L("Area") }] },
@@ -37,20 +39,20 @@ test("the guide makes the home, the house, its levels and numbered rooms, in one
   levels[1].rooms = ["dhc:Kitchen", "rec:Bedroom", "rec:Bedroom"];
   const kept = guideLevels(1, false, true, names, levels);
   assert.deepEqual(kept[0].rooms, ["dhc:Kitchen", "rec:Bedroom", "rec:Bedroom"]);
-  const ops = guideOps({ home: "Our home", house: "dhc:DetachedHouse", building: "", levels, outdoor: ["dhc:Garden"] }, null, RULES, "en");
+  const ops = guideOps({ home: "Our home", house: "dhc:DetachedHouse", building: "", levels, outbuildings: [], outdoor: ["dhc:Garden"] }, null, RULES, "en");
   assert.deepEqual(ops[0], { op: "add", cls: "dhc:DigitalHome", label: "Our home", ref: "site" });
   assert.equal(ops[1].op === "add" && ops[1].parent, "$site");
   const rooms = ops.filter((o) => o.op === "add" && o.parent === "$l1").map((o) => (o as { label: string }).label);
   assert.deepEqual(rooms, ["Kitchen", "Bedroom 1", "Bedroom 2"]);
   assert.equal(ops.at(-1)!.op === "add" && (ops.at(-1) as { parent: string }).parent, "$site");
   // a home that exists is kept
-  assert.equal(guideOps({ home: "", house: "dhc:DetachedHouse", building: "Barn", levels: [], outdoor: [] }, TREE, RULES, "en")[0].op === "add"
-    && (guideOps({ home: "", house: "dhc:DetachedHouse", building: "Barn", levels: [], outdoor: [] }, TREE, RULES, "en")[0] as { parent: string }).parent, "s");
+  assert.equal(guideOps({ home: "", house: "dhc:DetachedHouse", building: "Barn", levels: [], outbuildings: [], outdoor: [] }, TREE, RULES, "en")[0].op === "add"
+    && (guideOps({ home: "", house: "dhc:DetachedHouse", building: "Barn", levels: [], outbuildings: [], outdoor: [] }, TREE, RULES, "en")[0] as { parent: string }).parent, "s");
 });
 
 test("offers only what the rules allow at each place", () => {
   assert.deepEqual(offered(RULES, null, null, "en").map((c) => c.cls), ["dhc:DigitalHome"]);
-  assert.deepEqual(offered(RULES, TREE, null, "en").map((c) => c.kind), ["building", "outdoor"]);
+  assert.deepEqual([...new Set(offered(RULES, TREE, null, "en").map((c) => c.kind))], ["building", "outdoor"]);
   const b = flatten(TREE).find((x) => x.n.iri === "b")!.n;
   assert.deepEqual(offered(RULES, TREE, b, "en").map((c) => c.cls), ["rec:BasementLevel", "rec:Level"]);
   const k = flatten(TREE).find((x) => x.n.iri === "k")!.n;
@@ -114,4 +116,18 @@ test("draws walls, doors and windows", () => {
   assert.deepEqual(s.leaf.map((v) => Math.round(v * 100) / 100), [3.1, 0]);
   assert.equal(s.arc.length, 13);
   assert.deepEqual(s.arc[0].map((v) => Math.round(v * 100) / 100), [4, 0.9]);
+});
+
+test("outbuildings are told from houses, and the guide puts them and the outdoor areas on the site", () => {
+  assert.equal(isOutbuilding(RULES, "dhc:Greenhouse"), true);
+  assert.equal(isOutbuilding(RULES, "dhc:Outbuilding"), true);
+  assert.equal(isOutbuilding(RULES, "dhc:DetachedHouse"), false);
+  const ops = guideOps({ home: "", house: "dhc:DetachedHouse", building: "", levels: [], outbuildings: ["dhc:Greenhouse"], outdoor: ["dhc:Garden"] }, TREE, RULES, "en");
+  assert.deepEqual(ops.slice(1).map((o) => [(o as { cls: string }).cls, (o as { parent: string }).parent]), [["dhc:Greenhouse", "s"], ["dhc:Garden", "s"]]);
+});
+
+test("an outdoor area takes zones: outdoor areas inside it", () => {
+  const withGarden: Tree = { ...TREE, site: { ...TREE.site!, children: [...TREE.site!.children, node("g", "dhc:Garden", "outdoor", "Garden")] } };
+  const garden = withGarden.site!.children[1] as any;
+  assert.deepEqual(offered(RULES, withGarden, garden, "en").map((c) => c.cls), ["dhc:Garden"]);
 });

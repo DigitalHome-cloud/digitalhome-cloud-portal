@@ -12,7 +12,7 @@ import { configurations } from "../utils/homeConfig";
 import { changeHomeSpaces, homeSpaces } from "../utils/spaces";
 import { useT } from "../labels/i18n";
 import {
-  fieldValue, find, flatten, guideLevels, guideOps, nameOf, classOf, offered, short, siblings, targets,
+  fieldValue, find, flatten, guideLevels, guideOps, isOutbuilding, long, nameOf, classOf, offered, short, siblings, targets,
   type Guide, type Op, type Rules, type SpaceNode, type Tree,
 } from "./model";
 import { PlanView } from "./PlanView";
@@ -324,12 +324,13 @@ const GuidePanel: React.FC<{
 }> = ({ rules, tree, lang, t, busy, homeName, onDone }) => {
   const ofKind = (k: string) => (rules ? Object.entries(rules.classes).filter(([, c]) => c.kind === k).map(([iri]) => short(iri))
     .sort((a, b) => nameOf(rules, a, lang).localeCompare(nameOf(rules, b, lang), lang)) : []);
-  const houses = ofKind("building"), rooms = ofKind("room"), outdoor = ofKind("outdoor");
+  const buildings = ofKind("building"), rooms = ofKind("room"), outdoor = ofKind("outdoor");
+  const houses = buildings.filter((b) => !isOutbuilding(rules, b)), outbuildings = buildings.filter((b) => isOutbuilding(rules, b) && long(b) !== long("dhc:Outbuilding"));
   const names = { basement: t("sp.lvl.basement"), ground: t("sp.lvl.ground"), upper: (n: number) => t("sp.lvl.upper", { n }), attic: t("sp.lvl.attic") };
   const [above, setAbove] = React.useState(2);
   const [basement, setBasement] = React.useState(false);
   const [attic, setAttic] = React.useState(false);
-  const [g, setG] = React.useState<Guide>(() => ({ home: homeName, house: houses[0] ?? "dhc:DetachedHouse", building: "", levels: guideLevels(2, false, false, names), outdoor: [] }));
+  const [g, setG] = React.useState<Guide>(() => ({ home: homeName, house: houses[0] ?? "dhc:DetachedHouse", building: "", levels: guideLevels(2, false, false, names), outbuildings: [], outdoor: [] }));
   const relevel = (a: number, b: boolean, c: boolean) => { setAbove(a); setBasement(b); setAttic(c); setG((x) => ({ ...x, levels: guideLevels(a, b, c, names, x.levels) })); };
   const room = (li: number, fn: (r: string[]) => string[]) => setG((x) => ({ ...x, levels: x.levels.map((l, i) => (i === li ? { ...l, rooms: fn(l.rooms) } : l)) }));
   const count = g.levels.reduce((s, l) => s + l.rooms.length, 0);
@@ -376,6 +377,15 @@ const GuidePanel: React.FC<{
               </div>
             </div>
           ))}
+        </li>
+        <li>
+          <span className="sp-guide__q">{t("sp.guide.outbuildings")}</span>
+          <div className="sp-chips">
+            {outbuildings.map((o) => {
+              const on = g.outbuildings.includes(o);
+              return <button key={o} type="button" className={`ov-chip ${on ? "is-on" : ""}`} onClick={() => setG({ ...g, outbuildings: on ? g.outbuildings.filter((x) => x !== o) : [...g.outbuildings, o] })}>{nameOf(rules, o, lang)}</button>;
+            })}
+          </div>
         </li>
         <li>
           <span className="sp-guide__q">{t("sp.guide.outdoor")}</span>
