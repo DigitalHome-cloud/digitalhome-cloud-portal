@@ -310,6 +310,14 @@ const OverviewShell = ({
           />
           <NavLink
             icon={IC.bolt}
+            label="Electrical boards"
+            to="/boards"
+            active={active === "boards"}
+            locked={!isAuthenticated}
+            help={h("rail.boards", "The home's distribution boards, sub-boards and meter cabinet: from a template, by the norm of its country, with a bill of materials.")}
+          />
+          <NavLink
+            icon={IC.bolt}
             label="Electrical"
             to={designerView("electrical")}
             external={isAuthenticated}

@@ -46,7 +46,7 @@
     "start": "gatsby develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
-    "test": "node --experimental-strip-types --no-warnings --test tests/labels/*.test.ts tests/spaces/*.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --test tests/labels/*.test.ts tests/spaces/*.test.ts tests/boards/*.test.ts",
     "edit:translations": "node scripts/edit-translations.js"
   },
   "repository": {
