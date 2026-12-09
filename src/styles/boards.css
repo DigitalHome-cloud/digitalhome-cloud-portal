@@ -64,3 +64,7 @@
 .bd-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ov-line); vertical-align: top; }
 .bd-table tr.is-missing td:nth-child(3) { color: var(--ov-amber); }
 @media (max-width: 720px) { .bd-table th:first-child, .bd-table td:first-child { display: none; } }
+.bd-pack { align-self: flex-start; color: var(--ov-cyan); border-color: var(--ov-cyan); }
+.bd-locked { font-size: 0.8rem; margin-top: auto; }
+.bd-ver { font-size: 0.72rem; }
+.bd-eq { font-size: 0.75rem; }

@@ -273,6 +273,7 @@ const Findings: React.FC<{ all: Finding[]; t: TFn; onPick: (id: string) => void 
           <li key={i} className={`is-${f.severity}`}>
             <button type="button" onClick={() => f.item && onPick(f.item)} disabled={!f.item}>
               <span className="bd-sev">{t(`bd.sev.${f.severity}`)}</span> {f.message}
+              {f.practice && <span className="ov-dim bd-ver" title={t("bd.practiceHelp")}> · {t("bd.practice", { v: f.practice })}</span>}
             </button>
           </li>
         ))}
@@ -583,7 +584,10 @@ const TemplatePanel: React.FC<{ types: Types | null; rooms: Room[]; t: TFn; busy
               {x.meterCabinet && ` · ${t("bd.cabinet")}`}
             </p>
             {!x.verified && <span className="ov-chip sp-chip bd-unverified">{t("bd.unverified")}</span>}
-            <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={() => onStart({ op: "fromTemplate", template: x.id, ...(room ? { room } : {}) })}>{t("bd.useTemplate")}</button>
+            {x.pack && <span className="ov-chip sp-chip bd-pack" title={x.pack.practiceVersion ? t("bd.practice", { v: x.pack.practiceVersion }) : ""}>{t("bd.inPack", { name: x.pack.label })}</span>}
+            {x.locked
+              ? <span className="ov-dim bd-locked">🔒 {t("bd.locked")}</span>
+              : <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={() => onStart({ op: "fromTemplate", template: x.id, ...(room ? { room } : {}) })}>{t("bd.useTemplate")}</button>}
           </article>
         ))}
       </div>
@@ -639,7 +643,9 @@ const Bom: React.FC<{ homeId: string; source: string; data: Loaded; t: TFn; busy
                       <td>{boardName(l.board)}</td>
                       <td>{l.label}</td>
                       <td>
-                        {l.article ? <><strong>{l.article.reference}</strong> {l.article.label} <span className="ov-dim">({l.article.seller})</span>{l.article.unverified && <span className="ov-chip sp-chip bd-unverified">{t("bd.unverified")}</span>}</>
+                        {l.article ? <><strong>{l.article.reference}</strong> {l.article.label} <span className="ov-dim">({l.article.seller})</span>{l.article.unverified && <span className="ov-chip sp-chip bd-unverified">{t("bd.unverified")}</span>}
+                          {l.preferred && <span className="ov-chip sp-chip bd-pack" title={t("bd.preferredHelp")}>{t("bd.preferred")}</span>}
+                          {l.equivalentOf && <div className="ov-dim bd-eq">{t("bd.equivalentOf", { ref: l.equivalentOf.replace("/", " ") })}</div>}</>
                           : <span className="ov-dim">{l.problem}</span>}
                       </td>
                       <td>{kept ? <span className="ov-dim" title={t("bd.keptHelp")}>📌</span>

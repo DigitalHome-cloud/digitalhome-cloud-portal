@@ -22,10 +22,11 @@ export interface Board {
   items: Item[];
 }
 export interface Rcd extends Item { circuits: string[] }
-export interface Finding { severity: "error" | "warning" | "info"; rule: string; item: string; label: string; message: string }
+export interface Finding { severity: "error" | "warning" | "info"; rule: string; item: string; label: string; message: string; practice?: string }
 export interface Template {
   id: string; label: string; dwelling: string | null; equipmentLevel: string | null; electricHeating: boolean; verified: boolean;
   rows: number; modulesPerRow: number; rcds: number; circuits: number; subBoards: number; meterCabinet: boolean;
+  pack?: { reference: string; label: string; preferredSeller: string | null; practiceVersion: string | null }; locked?: boolean;
 }
 export interface Types {
   circuitTypes: string[]; devices: Array<{ kind: string; modules: number }>; rcdTypes: string[]; sensitivities: number[];
@@ -37,7 +38,7 @@ export interface Loaded {
 }
 export interface Line {
   board: string; item: string; label: string; need: { cls: string } | null;
-  article?: { seller: string; reference: string; label: string; unverified?: boolean }; problem?: string; alternatives?: number;
+  article?: { seller: string; reference: string; label: string; unverified?: boolean }; problem?: string; alternatives?: number; equivalentOf?: string; preferred?: boolean;
 }
 export type Op = { op: string; [k: string]: unknown };
 

@@ -893,5 +893,12 @@
   "bd.keep": "Keep",
   "bd.keepAll": "Keep all of these",
   "bd.keptHelp": "Assigned to this component.",
-  "help.rail.boards": "The home's distribution boards, sub-boards and meter cabinet: from a template, by the norm of its country, with a bill of materials."
+  "help.rail.boards": "The home's distribution boards, sub-boards and meter cabinet: from a template, by the norm of its country, with a bill of materials.",
+  "bd.practice": "DHC practice {{v}}",
+  "bd.practiceHelp": "A house rule of DigitalHome.Cloud's engineering practice: a recommendation beyond the norm.",
+  "bd.inPack": "Pack: {{name}}",
+  "bd.locked": "For DHC Professional",
+  "bd.preferred": "DHC preferred",
+  "bd.preferredHelp": "DigitalHome.Cloud's preferred article for this component.",
+  "bd.equivalentOf": "Stands in for {{ref}}, which is not sold in this country."
 }

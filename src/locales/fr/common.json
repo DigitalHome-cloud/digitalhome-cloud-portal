@@ -893,5 +893,12 @@
   "bd.keep": "Retenir",
   "bd.keepAll": "Tout retenir",
   "bd.keptHelp": "Attribué à ce composant.",
-  "help.rail.boards": "Les tableaux, tableaux divisionnaires et l'armoire de comptage du logement : à partir d'un modèle, selon la norme du pays, avec une nomenclature."
+  "help.rail.boards": "Les tableaux, tableaux divisionnaires et l'armoire de comptage du logement : à partir d'un modèle, selon la norme du pays, avec une nomenclature.",
+  "bd.practice": "Pratique DHC {{v}}",
+  "bd.practiceHelp": "Une règle maison de la pratique d'ingénierie DigitalHome.Cloud : une recommandation au-delà de la norme.",
+  "bd.inPack": "Pack : {{name}}",
+  "bd.locked": "Pour DHC Professional",
+  "bd.preferred": "Préféré DHC",
+  "bd.preferredHelp": "L'article que DigitalHome.Cloud préfère pour ce composant.",
+  "bd.equivalentOf": "Remplace {{ref}}, non vendu dans ce pays."
 }

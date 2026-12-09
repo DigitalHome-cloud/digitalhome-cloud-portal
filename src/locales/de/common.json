@@ -893,5 +893,12 @@
   "bd.keep": "Übernehmen",
   "bd.keepAll": "Alle übernehmen",
   "bd.keptHelp": "Diesem Bauteil zugeordnet.",
-  "help.rail.boards": "Verteiler, Unterverteiler und Zählerschrank des Hauses: aus einer Vorlage, nach der Norm des Landes, mit Stückliste."
+  "help.rail.boards": "Verteiler, Unterverteiler und Zählerschrank des Hauses: aus einer Vorlage, nach der Norm des Landes, mit Stückliste.",
+  "bd.practice": "DHC-Praxis {{v}}",
+  "bd.practiceHelp": "Eine Hausregel der DigitalHome.Cloud-Planungspraxis: eine Empfehlung über die Norm hinaus.",
+  "bd.inPack": "Paket: {{name}}",
+  "bd.locked": "Für DHC Professional",
+  "bd.preferred": "DHC-Empfehlung",
+  "bd.preferredHelp": "Der von DigitalHome.Cloud empfohlene Artikel für dieses Bauteil.",
+  "bd.equivalentOf": "Ersetzt {{ref}}, der in diesem Land nicht erhältlich ist."
 }
