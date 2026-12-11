@@ -72,7 +72,7 @@ const InventoryPage = ({ location }) => {
       title={t("inventory.title", { defaultValue: "Inventory" })}
     >
       <InvScope>
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">
             {t("inventory.title", { defaultValue: "Inventory" })}

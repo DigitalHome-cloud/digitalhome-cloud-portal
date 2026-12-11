@@ -210,7 +210,7 @@ const AreasPage = () => {
 
   return (
     <OverviewShell active="areadata" title="Area data">
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head ov-head-row">
           <div>
             <h1 className="ov-page-title">

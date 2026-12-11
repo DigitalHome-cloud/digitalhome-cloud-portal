@@ -536,6 +536,13 @@
   margin: 0 auto;
   padding: 24px 30px 40px;
 }
+/* Work pages (boards, spaces, inventory, …) use the whole window; forms keep 1000px. */
+.ov-page--wide {
+  max-width: none;
+}
+.ov-page--wide .ov-page-head p {
+  max-width: 75ch;
+}
 .ov-page-head {
   margin-bottom: 18px;
 }

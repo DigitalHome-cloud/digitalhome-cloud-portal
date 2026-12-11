@@ -31,7 +31,7 @@ const SpacesPage = () => {
   }, [isLoading, isAuthenticated]);
   return (
     <OverviewShell active="spaces" title={t("sp.title", { defaultValue: "Spaces" })}>
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">{t("sp.title", { defaultValue: "Spaces" })}</h1>
           <p className="ov-dim">{t("sp.intro")}</p>

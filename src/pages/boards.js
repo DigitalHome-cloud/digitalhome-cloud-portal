@@ -32,7 +32,7 @@ const BoardsPage = () => {
   }, [isLoading, isAuthenticated]);
   return (
     <OverviewShell active="boards" title={t("bd.title", { defaultValue: "Electrical boards" })}>
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">{t("bd.title", { defaultValue: "Electrical boards" })}</h1>
           <p className="ov-dim">{t("bd.intro")}</p>

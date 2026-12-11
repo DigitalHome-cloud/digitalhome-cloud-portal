@@ -32,7 +32,7 @@ const LabelsPage = () => {
   }, [isLoading, isAuthenticated]);
   return (
     <OverviewShell active="labels" title={t("lb2.title", { defaultValue: "Labels" })}>
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">{t("lb2.title", { defaultValue: "Labels" })}</h1>
         </div>

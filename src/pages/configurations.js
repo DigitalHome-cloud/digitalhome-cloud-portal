@@ -28,7 +28,7 @@ const ConfigurationsPage = () => {
 
   return (
     <OverviewShell active="configurations" title="Configurations">
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">
             {t("homeConfig.title", { defaultValue: "Configurations" })}
