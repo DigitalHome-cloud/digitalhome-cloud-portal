@@ -238,10 +238,6 @@ const OverviewShell = ({
     user?.username ||
     "You";
   const homeId = activeHome?.id;
-  const designerBase = useAppUrl("designer");
-  // the Designer's workspace, opened on one view (its ?view=)
-  const designerView = (view) =>
-    `${designerBase.replace(/\/$/, "")}/design/?home=${encodeURIComponent(homeId || "")}&view=${view}`;
   // PermTek-5: the active home's permaculture habitat (its owners start it there).
   const permtekBase = useAppUrl("permtek5");
   const permtekUrl = homeId
@@ -331,14 +327,6 @@ const OverviewShell = ({
             active={active === "diagram"}
             locked={!isAuthenticated}
             help={h("rail.diagram", "Every board on its own sheet in a D-LAB-5 frame: print it, or download it as SVG or DXF.")}
-          />
-          <NavLink
-            icon={IC.bolt}
-            label="Electrical"
-            to={designerView("electrical")}
-            external={isAuthenticated}
-            locked={!isAuthenticated}
-            help={h("rail.electrical", "Open the Designer on the electrical installation: boards, circuits and devices.")}
           />
           <NavLink icon={IC.drop} label="Sanitair" soon help={h("rail.sanitair", "Coming: water supply and drainage, designed like the electrical installation.")} />
           <NavLink
