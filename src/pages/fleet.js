@@ -27,7 +27,7 @@ const FleetPage = () => {
 
   return (
     <OverviewShell active="fleet" title="Fleet">
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">
             {t("fleet.title", { defaultValue: "Fleet" })}

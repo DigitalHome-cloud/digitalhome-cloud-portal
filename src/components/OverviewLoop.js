@@ -3,7 +3,6 @@ import { Link } from "gatsby";
 import { useTranslation } from "gatsby-plugin-react-i18next";
 import { useAuth } from "../context/AuthContext";
 import { useSmartHome } from "../context/SmartHomeContext";
-import { useAppUrl } from "../utils/getAppUrl";
 
 // The "continuous loop" hero: Observe → Design → Build → Run around a central
 // habitat node. CTAs link to real destinations (those pages gate auth on their
@@ -90,8 +89,6 @@ const OverviewLoop = () => {
   const { activeHome } = useSmartHome();
   const homeId = activeHome?.id;
   const homeSet = isAuthenticated && homeId;
-  const designerBase = useAppUrl("designer");
-  const designerUrl = `${designerBase}?home=${encodeURIComponent(homeId || "")}`;
 
   return (
     <div className="ov-body">
@@ -185,7 +182,7 @@ const OverviewLoop = () => {
               "Architect your efficiency blueprint. Balance RE2020 energy optimization targets with high standards for structural safety and human comfort.",
           })}
           cta={
-            <Cta accent="design" to={designerUrl} external>
+            <Cta accent="design" to="/spaces/">
               {t("overview.design.cta", { defaultValue: "Model Your Space" })}
             </Cta>
           }

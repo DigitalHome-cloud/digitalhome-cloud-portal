@@ -1,7 +1,8 @@
 import * as React from "react";
 import { graphql, navigate } from "gatsby";
 import OverviewShell from "../components/OverviewShell";
-import HomeConfigurations from "../components/HomeConfigurations";
+import HomeConfigurations, { useHomeId } from "../components/HomeConfigurations";
+import { CaptureWalks } from "../capture/CaptureWalks";
 import { useTranslation } from "gatsby-plugin-react-i18next";
 import { useAuth } from "../context/AuthContext";
 
@@ -15,9 +16,16 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "../styles/overview.css";
 import "../styles/inventory.css";
+import "../styles/capture.css";
 
 // Configurations — a home's live configuration, earlier versions and planning
 // options (darkfactory ADR 0018), inside the Overview left-rail shell.
+// A home's walks (ADR 0029): recording the as-is on a phone, and the inbox claude.ai picks up.
+const Walks = () => {
+  const home = useHomeId();
+  return home.homeId ? <CaptureWalks homeId={home.homeId} /> : null;
+};
+
 const ConfigurationsPage = () => {
   const { t } = useTranslation();
   const { isAuthenticated, isLoading } = useAuth();
@@ -28,7 +36,7 @@ const ConfigurationsPage = () => {
 
   return (
     <OverviewShell active="configurations" title="Configurations">
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">
             {t("homeConfig.title", { defaultValue: "Configurations" })}
@@ -41,6 +49,7 @@ const ConfigurationsPage = () => {
           </p>
         </div>
         <HomeConfigurations />
+        {isAuthenticated && <Walks />}
       </div>
     </OverviewShell>
   );

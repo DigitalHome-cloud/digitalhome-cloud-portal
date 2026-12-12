@@ -1,0 +1,54 @@
+/* The inventory's components (@dlab5/inventory/react, the .inv-* classes) in
+ * the Overview shell's look. The label sheets' geometry is the module's
+ * labels.css; only their screen backdrop is set here. */
+.inv-button, .inv-input, .inv-select { font-family: inherit; }
+.inv-button {
+  font: 600 11.5px "IBM Plex Sans", sans-serif; border-radius: 8px; padding: 7px 13px; cursor: pointer;
+  border: 1px solid transparent; background: var(--ov-green, #6fae7e); color: var(--ov-rail, #0a0c0b);
+}
+.inv-button:hover:not(:disabled) { background: #7fbe8e; }
+.inv-button--ghost { background: none; border-color: var(--ov-line-2); color: var(--ov-muted); }
+.inv-button--ghost:hover:not(:disabled) { background: none; color: var(--ov-text); border-color: rgba(120, 140, 130, 0.55); }
+.inv-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.inv-input, .inv-select {
+  background: #0d0f0e; border: 1px solid var(--ov-line-2); color: var(--ov-text);
+  border-radius: 8px; padding: 6px 10px; font-size: 12px; min-width: 0;
+}
+.inv-input { width: 100%; max-width: 26rem; box-sizing: border-box; }
+.inv-input--num { width: 5rem; }
+.inv-muted, .inv-hint { color: var(--ov-muted); font-size: 0.82rem; }
+.inv-error { color: #e08a8a; font-size: 0.82rem; }
+.inv-title { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
+.inv-linkbutton { background: none; border: 0; padding: 0; color: var(--ov-cyan); cursor: pointer; font: inherit; }
+.inv-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.3rem; }
+.inv-list__row { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 0.4rem 0.6rem; border: 1px solid var(--ov-line); border-radius: 8px; }
+.inv-list__row--wrap { flex-direction: column; align-items: stretch; }
+.inv-form, .inv-toolbar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0; }
+.inv-target, .inv-flow { display: grid; gap: 0.5rem; max-width: 40rem; }
+.inv-flow__place { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.inv-more summary { cursor: pointer; color: var(--ov-muted); font-size: 0.85rem; }
+.inv-seg { display: inline-flex; border: 1px solid var(--ov-line-2); border-radius: 8px; overflow: hidden; width: fit-content; }
+.inv-seg__option { background: none; border: 0; color: var(--ov-muted); padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; }
+.inv-seg__option--on { background: rgba(111, 174, 126, 0.18); color: var(--ov-text); }
+.inv-labels { --inv-sheet-bg: #1a1f1c; color: var(--ov-text); }
+.inv-labels .inv-sheet { margin: 0 auto; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); }
+
+/* the Portal's own: cards, groups, a code */
+.invp-grid { display: grid; gap: 0.75rem; }
+.invp-card { border: 1px solid var(--ov-line); border-radius: 12px; padding: 0.8rem 0.95rem; background: rgba(255, 255, 255, 0.02); }
+.invp-card h2, .invp-card h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.invp-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.invp-code { font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0.05em; color: var(--ov-amber); }
+.invp-kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.9rem; font-size: 0.85rem; margin: 0.4rem 0; }
+.invp-kv dt { color: var(--ov-muted); }
+.invp-kv dd { margin: 0; }
+.invp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.invp-table th { text-align: left; color: var(--ov-muted); font-weight: 500; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ov-line-2); }
+.invp-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ov-line); vertical-align: top; }
+.invp-phone { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+@media (max-width: 640px) { .invp-table .invp-hide-s { display: none; } }
+
+
+/* the catalogue switch: kept in step with Maker-5 (ADR 0023) */
+.inv-check { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0.4rem 0; }

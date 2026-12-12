@@ -28,7 +28,7 @@ const VaultPage = () => {
 
   return (
     <OverviewShell active="vault" title="Vault">
-      <div className="ov-page">
+      <div className="ov-page ov-page--wide">
         <div className="ov-page-head">
           <h1 className="ov-page-title">
             {t("homeVault.title", { defaultValue: "Vault" })}

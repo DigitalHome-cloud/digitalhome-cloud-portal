@@ -1,0 +1,80 @@
+// The phone walk's pure parts (darkfactory ADR 0029): the function menu, the
+// rooms with the walk's new ones, an entry as the endpoint takes it. Every
+// name is invented.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, isLeaf, localised, missing, otherCode, roomGroups, suggestedName, symbolOf, trail,
+  type Entry, type Fn,
+} from "../../src/capture/model.ts";
+
+const w = (en: string) => ({ en, de: `${en} (de)`, fr: `${en} (fr)` });
+const FNS: Fn[] = [
+  { code: "sockets", level: 1, label: w("Sockets") },
+  { code: "sockets/passive", level: 2, label: w("Plain") },
+  { code: "sockets/passive/socket", level: 3, label: w("Socket"), symbol: "nfc15100/socket" },
+  { code: "sockets/passive/outdoor", level: 3, label: w("Outdoor socket") },
+  { code: "sensors", level: 1, label: w("Sensors") },
+  { code: "sensors/passive", level: 2, label: w("Stand-alone") },
+  { code: "sensors/passive/smoke", level: 3, label: w("Smoke detector") },
+];
+const L = "x/level/eg", K = "x/room/kitchen";
+const entry = (id: string, room: Entry["room"], functions = ["sockets/passive/socket"]): Entry =>
+  ({ id, at: "", room, functions, device: { label: id }, photos: [] });
+
+test("the function menu: three levels, the device types at the end", () => {
+  assert.deepEqual(childrenOf(FNS, "").map((f) => f.code), ["sockets", "sensors"]);
+  assert.deepEqual(childrenOf(FNS, "sockets").map((f) => f.code), ["sockets/passive"]);
+  assert.deepEqual(childrenOf(FNS, "sockets/passive").map((f) => f.code), ["sockets/passive/socket", "sockets/passive/outdoor"]);
+  assert.equal(isLeaf(FNS, "sockets/passive/socket"), true);
+  assert.equal(isLeaf(FNS, "sockets"), false);
+  assert.deepEqual(trail(FNS, "sockets/passive", "de").map((x) => x.label), ["Sockets (de)", "Plain (de)"]);
+  assert.equal(symbolOf(FNS, "sockets"), "nfc15100/socket");
+});
+
+test("other, on every level, with the person's words", () => {
+  assert.equal(otherCode("", "  wine   cooler "), "other:wine cooler");
+  assert.equal(otherCode("sensors", "radon meter"), "sensors/other:radon meter");
+  assert.equal(otherCode("sensors", "   "), "");
+  assert.equal(otherCode("", "x".repeat(200)).length, "other:".length + 80);
+  assert.equal(fnLabel(FNS, "sensors/other:radon meter", "en", "Other"), "Sensors › Other: radon meter");
+  assert.equal(fnLabel(FNS, "other:wine cooler", "fr", "Autre"), "Autre: wine cooler");
+  assert.equal(suggestedName(FNS, ["sensors/other:radon meter"], "en"), "radon meter");
+  assert.equal(suggestedName(FNS, ["sockets/passive/socket"], "de"), "Socket (de)");
+});
+
+test("rooms floor by floor, and a new room is offered again once recorded", () => {
+  const rooms = [{ iri: K, label: "Kitchen", cls: "dhc:Kitchen", level: L, levelLabel: "Ground floor" }];
+  const levels = [{ iri: L, label: "Ground floor" }, { iri: "x/level/og", label: "First floor" }];
+  const entries = [
+    entry("e1", { iri: K, label: "Kitchen" }),
+    entry("e2", { label: "Garage", level: L, cls: "rec:Garage" }),
+    entry("e3", { label: "garage ", level: L }),
+    entry("e4", { label: "Cellar", levelName: "Basement" }),
+  ];
+  const g = roomGroups(rooms, levels, entries, "No floor");
+  assert.deepEqual(g.map((x) => [x.label, x.rooms.map((r) => r.label)]), [["Ground floor", ["Kitchen", "Garage"]], ["Basement", ["Cellar"]]]);
+  assert.deepEqual(byRoom(entries).map((x) => [x.room.label, x.entries.length]), [["Kitchen", 1], ["Garage", 2], ["Cellar", 1]]);
+  const d = devicesFor([{ iri: "d1", label: "Hob", functions: [], room: K }, { iri: "d2", label: "Router", functions: [], room: null }], { iri: K, label: "Kitchen" });
+  assert.deepEqual([d.here.map((x) => x.label), d.elsewhere.map((x) => x.label)], [["Hob"], ["Router"]]);
+});
+
+test("an entry as the endpoint takes it", () => {
+  const f = emptyForm();
+  assert.equal(missing(f), "room");
+  f.room = { label: "Garage", level: L, cls: "rec:Garage" };
+  assert.equal(missing(f), "function");
+  f.functions = ["sockets/passive/socket", "other:charger"];
+  assert.equal(missing(f), "device");
+  f.device = { label: " Wall box " };
+  f.notes = "  ";
+  f.barcode = "4012345678901";
+  assert.equal(missing(f), "");
+  assert.deepEqual(entryOf(f), {
+    room: { label: "Garage", cls: "rec:Garage", level: L }, functions: ["sockets/passive/socket", "other:charger"],
+    device: { label: "Wall box" }, barcode: "4012345678901", photos: [],
+  });
+  assert.deepEqual(entryOf({ ...f, id: "e-1", room: { iri: K, label: "Kitchen", level: L }, device: { iri: "d1", label: "Hob" } }).room, { iri: K, label: "Kitchen" });
+  assert.equal(localised("https://p.example.org/c/?k=abc", "de"), "https://p.example.org/de/c/?k=abc");
+  assert.equal(localised("https://p.example.org/c/?k=abc", "en"), "https://p.example.org/c/?k=abc");
+});

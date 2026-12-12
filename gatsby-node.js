@@ -52,3 +52,13 @@ exports.createPages = async ({ graphql, actions }) => {
     });
   });
 };
+
+// A DHC label's QR opens /T/<code> (darkfactory ADR 0021): the card page
+// answers every path under /t/, in each language. The hosting rewrites
+// /T/<code> and /t/<code> to /t/ as well, for the first load.
+exports.onCreatePage = ({ page, actions }) => {
+  if (/^(\/[a-z]{2})?\/t\/$/.test(page.path) && !page.matchPath) {
+    actions.deletePage(page);
+    actions.createPage({ ...page, matchPath: `${page.path}*` });
+  }
+};

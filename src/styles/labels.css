@@ -1,0 +1,191 @@
+/* Labels (darkfactory ADR 0024): the designer, the queue and the sheets,
+   copied from Maker-5's global.css (ADR-0035, ADR-0036 in maker-5-shared),
+   on the .ov tokens. Sheets and labels are white paper whatever the theme. */
+.lbl-num { width: 5rem; }
+.lbl-linkbutton {
+  background: none;
+  border: 1px solid var(--ov-line-2);
+  border-radius: 5px;
+  color: var(--ov-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.75rem;
+}
+
+.lbl-linkbutton:hover {
+  color: var(--ov-text);
+  border-color: var(--ov-muted);
+}
+
+.lbl-linkbutton--danger:hover {
+  color: #e5484d;
+  border-color: #e5484d;
+}
+.lbl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: 1px solid var(--ov-line-2);
+  border-radius: 999px;
+  color: var(--ov-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.75rem;
+}
+
+.lbl-chip--on {
+  color: var(--ov-text);
+  border-color: var(--ov-cyan);
+  background: var(--ov-panel);
+}
+
+.lbl-id { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.75rem; font-weight: 400; }
+.lbl-card .lbl-facts { margin: 0.75rem 0; }
+.lbl-card h1 { margin: 0.2rem 0 0.4rem; }
+.lbl-card .lbl-chip { margin: 0 0.3rem 0.3rem 0; text-decoration: none; }
+
+/* The label sheet: an overlay on screen; on paper only the sheet, at size. */
+.lbl-labels {
+  position: fixed; inset: 0; z-index: 50; overflow: auto;
+  background: var(--ov-bg); padding: 1rem;
+}
+.lbl-labels__bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+.lbl-sheet {
+  width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 8mm;
+  background: #fff; color: #000; display: grid; align-content: start;
+}
+.lbl-sheet--tiny { grid-template-columns: repeat(auto-fill, 14mm); grid-auto-rows: 17mm; gap: 2mm; }
+.lbl-sheet--tag { grid-template-columns: repeat(auto-fill, 31mm); grid-auto-rows: 31mm; gap: 2mm; }
+.lbl-sheet--article { grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; padding: 0; gap: 0; }
+/* 63.5 x 38.1 mm address labels, 3 x 7 on A4: 15.15 mm top, 7.2 mm sides, 2.5 mm between columns */
+.lbl-sheet--box { grid-template-columns: repeat(3, 63.5mm); grid-auto-rows: 38.1mm; padding: 15.15mm 7.2mm 0; column-gap: 2.5mm; row-gap: 0; }
+.lbl-sheet--box .lbl-label, .lbl-label.lbl-k-box { flex-direction: row; gap: 2.5mm; padding: 3mm; justify-content: flex-start; }
+.lbl-sheet--box .lbl-label__qr, .lbl-k-box .lbl-label__qr { flex: none; }
+.lbl-sheet--box .lbl-label__text, .lbl-k-box .lbl-label__text { align-items: flex-start; min-width: 0; gap: 1mm; }
+.lbl-sheet--box .lbl-label__title, .lbl-k-box .lbl-label__title { font-size: 11pt; font-weight: 700; text-align: left; line-height: 1.1; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lbl-sheet--box .lbl-label__code, .lbl-k-box .lbl-label__code { font-size: 10pt; letter-spacing: .06em; }
+.lbl-sheet--box .lbl-label__sub, .lbl-k-box .lbl-label__sub { font-size: 7pt; overflow-wrap: anywhere; }
+/* 38.1 x 21.2 mm labels, 5 x 13 on A4: 10.7 mm top, 4.7 mm sides, 2.5 mm between columns */
+.lbl-sheet--smallbox { grid-template-columns: repeat(5, 38.1mm); grid-auto-rows: 21.2mm; padding: 10.7mm 4.7mm 0; column-gap: 2.5mm; row-gap: 0; }
+.lbl-sheet--smallbox .lbl-label, .lbl-label.lbl-k-smallbox { flex-direction: row; gap: 1.5mm; padding: 2mm; justify-content: flex-start; }
+.lbl-sheet--smallbox .lbl-label__qr, .lbl-k-smallbox .lbl-label__qr { flex: none; }
+.lbl-sheet--smallbox .lbl-label__text, .lbl-k-smallbox .lbl-label__text { align-items: flex-start; min-width: 0; gap: .5mm; }
+.lbl-sheet--smallbox .lbl-label__title, .lbl-k-smallbox .lbl-label__title { font-size: 8pt; font-weight: 700; text-align: left; line-height: 1.05; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lbl-sheet--smallbox .lbl-label__code, .lbl-k-smallbox .lbl-label__code { font-size: 6.5pt; letter-spacing: .04em; }
+.lbl-label { display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.lbl-sheet--article .lbl-label, .lbl-label.lbl-k-article { flex-direction: row; gap: 3mm; padding: 3mm; justify-content: flex-start; }
+.lbl-label__qr svg { display: block; width: 100%; height: 100%; }
+.lbl-label__text { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.lbl-sheet--article .lbl-label__text, .lbl-k-article .lbl-label__text { align-items: flex-start; }
+.lbl-label__code { font-size: 6pt; letter-spacing: 0.04em; }
+.lbl-sheet--tag .lbl-label__code, .lbl-k-tag .lbl-label__code, .lbl-sheet--article .lbl-label__code, .lbl-k-article .lbl-label__code { font-size: 8pt; }
+.lbl-label__title { font-family: inherit; font-size: 7pt; text-align: center; }
+.lbl-sheet--article .lbl-label__title, .lbl-k-article .lbl-label__title { font-size: 10pt; font-weight: 600; text-align: left; }
+.lbl-label__sub { font-size: 7pt; color: #333; }
+
+/* The print queue (ADR-0009): labels of every size packed on plain A4
+   sticker paper (lib/labelPack.ts), each at its place in mm, with cut guides. */
+.lbl-label__mark { font-weight: 800; letter-spacing: 0; }
+/* A cable flag: face | wrap | blank as long as the face; dotted fold lines. */
+.lbl-sheet--cable { grid-template-columns: repeat(2, 88mm); grid-auto-rows: 15mm; gap: 3mm 4mm; }
+.lbl-sheet--cable .lbl-label--cable { outline: 0.1mm dashed #9aa3ad; outline-offset: 0.6mm; }
+.lbl-label.lbl-label--cable, .lbl-label.lbl-k-cable { flex-direction: row; align-items: stretch; justify-content: flex-start; padding: 0; gap: 0; }
+.lbl-cable__face { flex: none; display: flex; align-items: center; gap: 1.2mm; padding: 0 1.2mm; box-sizing: border-box; min-width: 0; }
+.lbl-cable__face .lbl-label__qr { flex: none; }
+.lbl-cable__face .lbl-label__text { align-items: flex-start; min-width: 0; gap: .4mm; }
+.lbl-cable__face .lbl-label__code { font-size: 6.5pt; }
+.lbl-cable__face .lbl-label__title { font-size: 6.5pt; font-weight: 600; text-align: left; line-height: 1.05; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.lbl-cable__wrap { flex: none; box-sizing: border-box; border-left: 0.2mm dotted #9aa3ad; border-right: 0.2mm dotted #9aa3ad; }
+.lbl-cable__blank { flex: none; }
+.lbl-qsheet { position: relative; width: 210mm; height: 297mm; box-sizing: border-box; background: #fff; color: #000;
+  margin: 0 0 1rem; box-shadow: 0 2px 12px rgba(0,0,0,.35); overflow: hidden; }
+.lbl-qcell { position: absolute; box-sizing: border-box; }
+.lbl-qsheet--guides .lbl-qcell { outline: 0.1mm dashed #9aa3ad; outline-offset: 0.6mm; }
+.lbl-qcell--design svg { display: block; width: 100%; height: 100%; }
+
+/* Labels (ADR-0036): folders, thumbnails, the designer */
+.lbl-lbd { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 720px) { .lbl-lbd { grid-template-columns: 1fr; } }
+.lbl-lbd__folders, .lbl-lbd__main { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.lbl-lbd__head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.lbl-lbd__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.lbl-lbd__folder { width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 5px;
+  padding: 0.35rem 0.6rem; color: var(--ov-text); cursor: pointer; font: inherit; }
+.lbl-lbd__folder:hover { background: var(--ov-rail); }
+.lbl-lbd__folder--on { border-color: var(--ov-cyan); background: var(--ov-rail); font-weight: 600; }
+.lbl-lbd__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.8rem; }
+.lbl-lbd__card { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.6rem; border: 1px solid var(--ov-line);
+  border-radius: 8px; background: var(--ov-panel); min-width: 0; }
+.lbl-lbd__thumb { display: flex; align-items: center; justify-content: center; min-height: 6rem; padding: 0.4rem; border: 0;
+  background: var(--ov-rail); border-radius: 5px; cursor: pointer; overflow: hidden; }
+.lbl-lbd__name { font-weight: 600; overflow-wrap: anywhere; }
+.lbl-lbd__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.lbl-lbe { display: flex; flex-direction: column; gap: 0.7rem; }
+.lbl-lbe__bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.lbl-lbe__sep { flex: 0 0 0.6rem; }
+.lbl-lbe__work { display: grid; grid-template-columns: 1fr minmax(13rem, 17rem); gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .lbl-lbe__work { grid-template-columns: 1fr; } }
+.lbl-lbe__canvas { overflow: auto; padding: 1rem; background: var(--ov-rail); border-radius: 8px; max-width: 100%; }
+.lbl-lbe__canvas > svg { display: block; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.lbl-lbe__props { border: 1px solid var(--ov-line); border-radius: 8px; padding: 0.8rem; background: var(--ov-panel); }
+.lbl-lbe__propsbody { display: flex; flex-direction: column; gap: 0.45rem; }
+.lbl-lbe__field { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.lbl-lbe__field .lbl-input:not(.lbl-input--num) { flex: 1; min-width: 0; }
+.lbl-lbe__row { display: flex; gap: 0.8rem; }
+.lbl-lbe__qr { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.lbl-lbe__tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.8rem; }
+.lbl-lbe__symbols { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+.lbl-lbe__symbol { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.5rem 0.3rem;
+  border: 1px solid var(--ov-line); border-radius: 5px; background: var(--ov-panel); color: var(--ov-text);
+  cursor: pointer; font: inherit; font-size: 0.75rem; text-align: center; }
+.lbl-lbe__symbol:hover { border-color: var(--ov-cyan); }
+.lbl-label.lbl-k-tiny, .lbl-label.lbl-k-tag { gap: 0.5mm; }
+.lbl-qsheet__used { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center;
+  background: repeating-linear-gradient(45deg, #eef1f4 0 6px, #fff 6px 12px); color: #667; font: 9pt inherit; }
+.lbl-lq-list { margin: 0 0 1rem; }
+.lbl-lq-list ul { margin: 0.4rem 0 0; padding-left: 1.2rem; columns: 2 22rem; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body.lbl-labels-open * { visibility: hidden; }
+  body.lbl-labels-open .lbl-sheet, body.lbl-labels-open .lbl-sheet * { visibility: visible; }
+  body.lbl-labels-open .lbl-labels { position: absolute; inset: 0; padding: 0; background: #fff; overflow: visible; }
+  body.lbl-labels-open .lbl-sheet { position: absolute; left: 0; top: 0; }
+  body.lbl-labels-open .lbl-qsheet, body.lbl-labels-open .lbl-qsheet * { visibility: visible; }
+  body.lbl-labels-open .lbl-qsheet { margin: 0; box-shadow: none; break-after: page; }
+  body.lbl-labels-open .lbl-qsheet:last-of-type { break-after: auto; }
+  .lbl-noprint { display: none !important; }
+}
+
+
+/* Boxes (ADR-0011): the box card's contents, the materials tabs, and the
+   workspace list under its organisation. */
+.lbl-org { margin: 0 0 1.5rem; }
+.lbl-org__name { font-size: 0.95rem; font-weight: 600; color: var(--ov-muted); margin: 0 0 0.5rem; text-transform: none; }
+.lbl-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--ov-line); margin: 0 0 0.75rem; }
+.lbl-label.lbl-k-box, .lbl-label.lbl-k-article { padding: 1.5mm; gap: 1.5mm; }
+.lbl-label.lbl-k-smallbox { padding: 1mm; gap: 1.2mm; }
+.lbl-label.lbl-k-tag { padding: 0.75mm; }
+.lbl-sheet--box .lbl-label, .lbl-sheet--article .lbl-label { padding: 2mm; gap: 2mm; }
+.lbl-sheet--smallbox .lbl-label { padding: 1.5mm; }
+
+/* Board labels (BoardLabels.tsx): made from the home's configuration */
+.lbl-board { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--ov-line, #333); }
+.lbl-board h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.lbl-board__bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 12px 0; }
+.lbl-board__field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.lbl-board__check { display: flex; gap: 6px; align-items: center; font-size: 0.85rem; }
+.lbl-board__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.lbl-board__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.lbl-board__warn { margin: 8px 0; font-size: 0.85rem; }
+.lbl-board__warn ul { margin: 6px 0 0 18px; padding: 0; }
+.lbl-board__preview { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.lbl-board__preview figure { margin: 0; max-width: 100%; overflow-x: auto; }
+.lbl-board__preview svg { background: #fff; display: block; }
+.lbl-board__preview figcaption { font-size: 0.75rem; margin-top: 2px; }

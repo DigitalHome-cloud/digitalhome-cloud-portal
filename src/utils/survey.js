@@ -34,6 +34,8 @@ export async function newTagFor(homeId, item) {
   await bindTag(tagId, item);
   return tagId;
 }
+/** Mint `count` blank tags for the home (1 to 200): their ids. */
+export const mintTags = async (homeId, count) => (await call(MINT_TAGS, { homeId, count })).mintHomeTags.tags;
 export const tagUrl = (tagId) => `${window.location.origin}/id/?t=${tagId}`;
 export const itemUrl = (homeId, item) => `${window.location.origin}/id/?h=${homeId}&i=${item}`;
 export const homeTag = async (tagId) => (await call(HOME_TAG, { tagId })).homeTag;
@@ -84,13 +86,13 @@ export function subjectTags({ item, kind, room }) {
   return tags;
 }
 
-async function sha256Hex(blob) {
+export async function sha256Hex(blob) {
   const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** A 320 px WebP thumbnail of a photo, or null if the browser cannot make one. */
-async function thumbnail(file) {
+export async function thumbnail(file) {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, 320 / Math.max(bmp.width, bmp.height));

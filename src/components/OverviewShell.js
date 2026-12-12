@@ -5,10 +5,11 @@ import { useAuth } from "../context/AuthContext";
 import { useSmartHome } from "../context/SmartHomeContext";
 import { useTier } from "../utils/useTier";
 import { useAppUrl } from "../utils/getAppUrl";
+import { HelpLayer, HelpSwitch } from "@dlab5/inventory/react";
 
 // Left-rail shell for the Overview landing. Self-contained (does NOT use the
 // shared Layout/Header). Auth-aware: guest vs signed-in changes the Account
-// group, the Manage locks, the footer chip, and the top-bar status pill.
+// group, the locks, the footer chip, and the top-bar status pill.
 
 const GITHUB_URL = "https://github.com/DigitalHome-cloud";
 
@@ -27,6 +28,12 @@ const S = (children, { w = 16, fill = false, sw = 1.6 } = {}) => (
   </svg>
 );
 const IC = {
+  spark: S(
+    <>
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+      <path d="M12 8.5 13.2 11l2.3 1-2.3 1L12 15.5 10.8 13l-2.3-1 2.3-1z" />
+    </>
+  ),
   home: S(
     <>
       <path d="M4 11 12 4l8 7" />
@@ -82,6 +89,27 @@ const IC = {
       <path d="M12 9.5v-1M15 12.5h1" />
     </>
   ),
+  scan: S(
+    <>
+      <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+      <path d="M4 12h16" />
+    </>
+  ),
+  label: S(
+    <>
+      <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </>
+  ),
+  org: S(
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="1.5" />
+      <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" />
+    </>
+  ),
+  bolt: S(<path d="M13 3 5 14h6l-1 7 8-11h-6z" />),
+  drop: S(<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.5 6-11z" />),
+  wrench: S(<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9l-9.1 9.1a2 2 0 0 1-2.8-2.8l9.1-9.1a4 4 0 0 1-2.1-2.1z" />),
   inventory: S(
     <>
       <rect x="3" y="8" width="18" height="12" rx="2" />
@@ -141,6 +169,8 @@ const IC = {
   ),
 };
 
+// `help` is the sentence shown on hover (data-help, @dlab5/inventory/react's
+// HelpLayer); `soon` marks a place that is planned but not there yet.
 const NavLink = ({
   icon,
   label,
@@ -148,36 +178,44 @@ const NavLink = ({
   external,
   active,
   locked,
+  soon,
   variant,
   onClick,
+  help,
 }) => {
   const cls =
     "ov-link" +
     (active ? " ov-link--active" : "") +
-    (locked ? " ov-link--locked" : "") +
+    (locked || soon ? " ov-link--locked" : "") +
     (variant ? ` ov-link--${variant}` : "");
   const body = (
     <>
       {icon}
       <span style={{ flex: 1 }}>{label}</span>
-      {locked && <span className="ov-lock">{IC.lock}</span>}
+      {soon && <span className="ov-soon">soon</span>}
+      {locked && !soon && <span className="ov-lock">{IC.lock}</span>}
     </>
   );
-  if (locked) return <span className={cls}>{body}</span>;
+  if (locked || soon)
+    return (
+      <span className={cls} data-help={help} tabIndex={help ? 0 : undefined}>
+        {body}
+      </span>
+    );
   if (onClick)
     return (
-      <button type="button" className={cls} onClick={onClick}>
+      <button type="button" className={cls} onClick={onClick} data-help={help}>
         {body}
       </button>
     );
   if (external)
     return (
-      <a className={cls} href={to} target="_blank" rel="noreferrer">
+      <a className={cls} href={to} target="_blank" rel="noreferrer" data-help={help}>
         {body}
       </a>
     );
   return (
-    <Link className={cls} to={to}>
+    <Link className={cls} to={to} data-help={help}>
       {body}
     </Link>
   );
@@ -191,7 +229,8 @@ const OverviewShell = ({
   const { isAuthenticated, user, signOut } = useAuth();
   const { activeHome } = useSmartHome();
   const { tier } = useTier();
-  const { language, languages, changeLanguage } = useI18next();
+  const { language, languages, changeLanguage, t } = useI18next();
+  const h = (key, fallback) => t(`help.${key}`, { defaultValue: fallback });
 
   const name =
     user?.idTokenPayload?.name ||
@@ -199,9 +238,6 @@ const OverviewShell = ({
     user?.username ||
     "You";
   const homeId = activeHome?.id;
-  const designerBase = useAppUrl("designer");
-  const modelerUrl = useAppUrl("modeler");
-  const designerUrl = `${designerBase}?home=${encodeURIComponent(homeId || "")}`;
   // PermTek-5: the active home's permaculture habitat (its owners start it there).
   const permtekBase = useAppUrl("permtek5");
   const permtekUrl = homeId
@@ -216,6 +252,7 @@ const OverviewShell = ({
 
   return (
     <div className="ov">
+      <HelpLayer prefix="ov" />
       {/* ── rail ── */}
       <nav className="ov-rail">
         <div className="ov-brand">
@@ -226,53 +263,20 @@ const OverviewShell = ({
         </div>
 
         <div className="ov-nav">
-          <div className="ov-group">Explore</div>
+          <div className="ov-group">Portal</div>
           <NavLink
             icon={IC.home}
             label="Overview"
             to="/"
             active={active === "overview"}
-          />
-          <NavLink
-            icon={IC.catalog}
-            label="Catalog"
-            to="/inventory/?tab=catalogue"
-            active={active === "catalog"}
-            locked={!isAuthenticated}
-          />
-          <NavLink
-            icon={IC.ontology}
-            label="Ontology"
-            to={modelerUrl}
-            external
+            help={h("rail.overview", "Your homes at a glance: where each one stands, from design to run.")}
           />
           <NavLink
             icon={IC.leaf}
             label="Area data"
             to="/operator"
             active={active === "areadata"}
-          />
-
-          <div className="ov-group">Manage</div>
-          <NavLink
-            icon={IC.designer}
-            label="Designer"
-            to={designerUrl}
-            external={isAuthenticated}
-            locked={!isAuthenticated}
-          />
-          <NavLink
-            icon={IC.sprout}
-            label="Permaculture"
-            to={permtekUrl}
-            external={isAuthenticated}
-            locked={!isAuthenticated}
-          />
-          <NavLink
-            icon={IC.operator}
-            label="Operator"
-            to="/operator"
-            locked={!isAuthenticated}
+            help={h("rail.areadata", "Weather, solar, wind and air quality for the areas your homes are in.")}
           />
           <NavLink
             icon={IC.fleet}
@@ -280,20 +284,58 @@ const OverviewShell = ({
             to="/fleet"
             active={active === "fleet"}
             locked={!isAuthenticated}
+            help={h("rail.fleet", "Your homes and the edges that run them.")}
           />
           <NavLink
-            icon={IC.link}
-            label="Link an edge"
-            to="/link"
-            active={active === "link"}
+            icon={IC.catalog}
+            label="Catalogue"
+            to="/inventory/?tab=catalogue"
+            active={active === "catalog"}
             locked={!isAuthenticated}
+            help={h("rail.catalogue", "The Marketplace: devices from the sellers, to plan with and to take into your catalogue.")}
+          />
+
+          <div className="ov-group">Design</div>
+          <NavLink
+            icon={IC.designer}
+            label="Build environment"
+            to="/spaces"
+            active={active === "spaces"}
+            locked={!isAuthenticated}
+            help={h("rail.build", "The home's buildings, outdoor areas, levels and rooms: an outline, a plan per level, by the ontology's rules.")}
           />
           <NavLink
-            icon={IC.inventory}
-            label="Inventory"
-            to="/inventory"
-            active={active === "inventory"}
+            icon={IC.bolt}
+            label="Electrical boards"
+            to="/boards"
+            active={active === "boards"}
             locked={!isAuthenticated}
+            help={h("rail.boards", "The home's distribution boards, sub-boards and meter cabinet: from a template, by the norm of its country, with a bill of materials.")}
+          />
+          <NavLink
+            icon={IC.bolt}
+            label="Circuits"
+            to="/circuits"
+            active={active === "circuits"}
+            locked={!isAuthenticated}
+            help={h("rail.circuits", "What hangs on each circuit: the devices of the home and generic parts, placed as blocks from board to RCD to circuit.")}
+          />
+          <NavLink
+            icon={IC.plan}
+            label="Single-line diagram"
+            to="/diagram"
+            active={active === "diagram"}
+            locked={!isAuthenticated}
+            help={h("rail.diagram", "Every board on its own sheet in a D-LAB-5 frame: print it, or download it as SVG or DXF.")}
+          />
+          <NavLink icon={IC.drop} label="Sanitair" soon help={h("rail.sanitair", "Coming: water supply and drainage, designed like the electrical installation.")} />
+          <NavLink
+            icon={IC.sprout}
+            label="Permaculture"
+            to={permtekUrl}
+            external={isAuthenticated}
+            locked={!isAuthenticated}
+            help={h("rail.permaculture", "The garden of your home as a permaculture habitat, in PermTek-5.")}
           />
           <NavLink
             icon={IC.versions}
@@ -301,16 +343,55 @@ const OverviewShell = ({
             to="/configurations"
             active={active === "configurations"}
             locked={!isAuthenticated}
+            help={h("rail.configurations", "The live configuration of your home, its earlier versions and your planning options.")}
           />
+
+          <div className="ov-group">Build</div>
+          <NavLink
+            icon={IC.inventory}
+            label="Inventory"
+            to="/inventory"
+            active={active === "inventory"}
+            locked={!isAuthenticated}
+            help={h("rail.inventory", "The devices of this home, your organisation's catalogue, its rooms and labels.")}
+          />
+          <NavLink
+            icon={IC.scan}
+            label="Scan"
+            to="/scan"
+            active={active === "scan"}
+            locked={!isAuthenticated}
+            help={h("rail.scan", "Scan a label with the phone: see what it is, put a device in a room, take it out, link it.")}
+          />
+          <NavLink
+            icon={IC.label}
+            label="Labels"
+            to="/labels"
+            active={active === "labels"}
+            locked={!isAuthenticated}
+            help={h("rail.labels", "Make and print every label: board strips, QR codes, cable labels, and your own designs with NF C 15-100 symbols.")}
+          />
+
+          <div className="ov-group">Run</div>
+          <NavLink icon={IC.operator} label="Control Center" soon help={h("rail.control", "Coming: run your home: what is on, what is wrong, what to switch.")} />
+          <NavLink icon={IC.wrench} label="Maintenance" soon help={h("rail.maintenance", "Coming: what is due in your home: checks, replacements, warranties.")} />
           <NavLink
             icon={IC.vault}
             label="Vault"
             to="/vault"
             active={active === "vault"}
             locked={!isAuthenticated}
+            help={h("rail.vault", "Photos and documents of your home, kept with the configuration they belong to.")}
           />
 
-          <div className="ov-group">Account</div>
+          <HelpSwitch
+            className="ov-helpswitch"
+            label={h("switch", "Help")}
+            helpOn={h("switch.on", "Turn off these hints when you know your way around.")}
+            helpOff={h("switch.off", "Hints are off: turn them on again here.")}
+          />
+
+          <div className="ov-group">Settings</div>
           {isAuthenticated ? (
             <>
               <NavLink
@@ -318,8 +399,30 @@ const OverviewShell = ({
                 label="Account"
                 to="/userprofile"
                 active={active === "account"}
+                help={h("rail.account", "Your profile, plan, language and two-step sign-in.")}
               />
-              <NavLink icon={IC.signOut} label="Sign out" onClick={signOut} />
+              <NavLink icon={IC.signOut} label="Sign out" onClick={signOut} help={h("rail.signout", "Sign out on this browser.")} />
+              <NavLink
+                icon={IC.org}
+                label="Organisation"
+                to="/organisation"
+                active={active === "organisation"}
+                help={h("rail.organisation", "Who owns your homes and keeps their catalogue: its members, homes and linked systems.")}
+              />
+              <NavLink
+                icon={IC.link}
+                label="Link an edge"
+                to="/link"
+                active={active === "link"}
+                help={h("rail.link", "Link an edge (a home server or your PC) to your account with the code it shows.")}
+              />
+              <NavLink
+                icon={IC.spark}
+                label="Link Claude AI"
+                to="/claude"
+                active={active === "claude"}
+                help={h("rail.claude", "Add digitalhome.cloud to claude.ai as a connector: Claude then works on your homes as you.")}
+              />
             </>
           ) : (
             <>
@@ -337,14 +440,15 @@ const OverviewShell = ({
               />
             </>
           )}
-          <NavLink icon={IC.plan} label="Plans" to="/about" />
+          <NavLink icon={IC.plan} label="Plans" to="/about" help={h("rail.plans", "What each plan includes.")} />
           <NavLink
             icon={IC.support}
             label="Support"
             to={`${GITHUB_URL}/digitalhome-cloud-portal/issues`}
             external
+            help={h("rail.support", "Report a problem or ask for something, on GitHub.")}
           />
-          <NavLink icon={IC.github} label="GitHub" to={GITHUB_URL} external />
+          <NavLink icon={IC.github} label="GitHub" to={GITHUB_URL} external help={h("rail.github", "The source code of DigitalHome.Cloud.")} />
         </div>
 
         <div className="ov-rail-foot">

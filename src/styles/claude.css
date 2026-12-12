@@ -1,0 +1,10 @@
+/* Link Claude AI: the connector's URL and how to add it. */
+.cl { display: flex; flex-direction: column; gap: 1rem; max-width: 52rem; }
+.cl-card { border: 1px solid var(--ov-line); border-radius: 6px; background: var(--ov-panel); padding: 0.9rem 1.1rem; }
+.cl-card h2 { margin: 0 0 0.6rem; font-size: 0.95rem; font-weight: 600; }
+.cl-url { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.cl-url code { font: 0.85rem "IBM Plex Mono", monospace; color: var(--ov-cyan); background: var(--ov-bg); border: 1px solid var(--ov-line);
+  border-radius: 4px; padding: 0.45rem 0.6rem; overflow-wrap: anywhere; flex: 1; min-width: 0; }
+.cl-steps, .cl-list { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem; }
+.cl-more summary { cursor: pointer; font-size: 0.9rem; }
+.cl-note { font-size: 0.82rem; }
