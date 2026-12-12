@@ -318,6 +318,14 @@ const OverviewShell = ({
           />
           <NavLink
             icon={IC.bolt}
+            label="Circuits"
+            to="/circuits"
+            active={active === "circuits"}
+            locked={!isAuthenticated}
+            help={h("rail.circuits", "What hangs on each circuit: the devices of the home and generic parts, placed as blocks from board to RCD to circuit.")}
+          />
+          <NavLink
+            icon={IC.bolt}
             label="Electrical"
             to={designerView("electrical")}
             external={isAuthenticated}
