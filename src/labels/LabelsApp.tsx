@@ -6,6 +6,7 @@ import { LABEL_SIZES, sizeLabel } from "./labelSizes";
 import { changeLabels, enqueueDesigns, queueCount, readLabels, useQueue } from "./labelQueue";
 import { keptHomes, labelUrl, mintCode, type KeptHome } from "./dhc";
 import { useT } from "./i18n";
+import { FRAME_FIELDS, FRAME_SIZES, captionsOf, paperOf, seedFrame } from "../diagram/frame";
 import { FOLDERS_CHANGED } from "./BoardLabels";
 
 /**
@@ -75,11 +76,17 @@ export const LabelsApp: React.FC<{ board?: React.ReactNode }> = ({ board }) => {
     const s = LABEL_SIZES[1];
     setOpen({ folderId: folder, name: t("lb2.new.name"), w: s.w, h: s.h, r: s.r, els: [] });
   };
+  /** A drawing frame for the single-line diagram, started from the D-LAB-5 one (darkfactory ADR 0030). */
+  const newFrame = (size: "A4" | "A3") => {
+    if (!folder) return;
+    setOpen({ ...seedFrame(size, captionsOf(t)), folderId: folder, kind: "frame" });
+  };
   const duplicate = (d: Design) => run(async () => {
     await changeLabels("saveDesign", { design: { ...d, id: undefined, name: `${d.name} (2)` } }); await loadDesigns();
   });
   const queueAll = () => run(async () => {
-    if (designs.length) await enqueueDesigns(designs.map((d) => ({ designId: d.id! })));
+    const labels = designs.filter((d) => d.kind !== "frame");
+    if (labels.length) await enqueueDesigns(labels.map((d) => ({ designId: d.id! })));
   });
 
   if (open) {
@@ -117,7 +124,9 @@ export const LabelsApp: React.FC<{ board?: React.ReactNode }> = ({ board }) => {
               <div className="lbl-lbd__head">
                 <strong>{f?.name}</strong>
                 <button type="button" className="ov-btn ov-btn--primary" onClick={newDesign}>{t("lb2.new")}</button>
-                <button type="button" className="ov-btn ov-btn--ghost" disabled={!designs.length} onClick={() => void queueAll()}>{t("lb2.queueAll", { n: designs.length })}</button>
+                <button type="button" className="ov-btn ov-btn--ghost" onClick={() => newFrame("A4")}>{t("lb2.frame.new", { size: "A4" })}</button>
+                <button type="button" className="ov-btn ov-btn--ghost" onClick={() => newFrame("A3")}>{t("lb2.frame.new", { size: "A3" })}</button>
+                <button type="button" className="ov-btn ov-btn--ghost" disabled={!designs.some((d) => d.kind !== "frame")} onClick={() => void queueAll()}>{t("lb2.queueAll", { n: designs.filter((d) => d.kind !== "frame").length })}</button>
                 {f && <button type="button" className="lbl-linkbutton" onClick={() => void renameFolder(f)}>{t("lb2.folder.rename")}</button>}
                 {f && <button type="button" className="lbl-linkbutton" onClick={() => void deleteFolder(f)}>{t("lb2.folder.delete")}</button>}
               </div>
@@ -131,9 +140,9 @@ export const LabelsApp: React.FC<{ board?: React.ReactNode }> = ({ board }) => {
                   <DesignSvg d={d} outline style={{ maxWidth: "100%", height: "auto" }} />
                 </button>
                 <span className="lbl-lbd__name">{d.name}</span>
-                <span className="ov-dim">{sizeLabel(d)}</span>
+                <span className="ov-dim">{d.kind === "frame" ? `${t("lb2.frame")} · ${paperOf(d)}` : sizeLabel(d)}</span>
                 <span className="lbl-lbd__actions">
-                  <button type="button" className="lbl-linkbutton" onClick={() => void run(() => enqueueDesigns([{ designId: d.id! }]))}>{t("lb2.queue")}</button>
+                  {d.kind !== "frame" && <button type="button" className="lbl-linkbutton" onClick={() => void run(() => enqueueDesigns([{ designId: d.id! }]))}>{t("lb2.queue")}</button>}
                   <button type="button" className="lbl-linkbutton" onClick={() => void duplicate(d)}>{t("lb2.duplicate")}</button>
                 </span>
               </li>
@@ -157,7 +166,8 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
   const [past, setPast] = React.useState<Frame[]>([]);
   const [future, setFuture] = React.useState<Frame[]>([]);
   const [sel, setSel] = React.useState<number | null>(null);
-  const [zoom, setZoom] = React.useState(4);
+  const isFrame = initial.kind === "frame";
+  const [zoom, setZoom] = React.useState(isFrame ? 1 : 4);
   const [grid, setGrid] = React.useState(true);
   const [picker, setPicker] = React.useState(false);
   const [copies, setCopies] = React.useState(1);
@@ -267,14 +277,23 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
     <div className="lbl-lbe">
       <div className="lbl-lbe__bar">
         <input className="ov-input" value={d.name} maxLength={80} onChange={(ev) => edit({ name: ev.target.value } as Partial<Design>, false)} aria-label={t("lb2.name")} />
-        <select className="inv-select" value={preset} aria-label={t("lb2.size")}
-          onChange={(ev) => { const s = LABEL_SIZES.find((x) => x.id === ev.target.value); if (s) edit({ w: s.w, h: s.h, r: s.r }); }}>
-          <option value="">{t("lb2.size.custom")}</option>
-          {LABEL_SIZES.map((s) => <option key={s.id} value={s.id}>{sizeLabel(s)}</option>)}
-        </select>
-        <label className="ov-dim">{t("lb2.w")} <input className="ov-input lbl-num" type="number" min={5} max={200} step={0.5} value={d.w} onChange={(ev) => edit({ w: Number(ev.target.value) || d.w })} /></label>
-        <label className="ov-dim">{t("lb2.h")} <input className="ov-input lbl-num" type="number" min={5} max={287} step={0.5} value={d.h} onChange={(ev) => edit({ h: Number(ev.target.value) || d.h })} /></label>
-        <label className="ov-dim">{t("lb2.r")} <input className="ov-input lbl-num" type="number" min={0} max={20} step={0.5} value={d.r} onChange={(ev) => edit({ r: Number(ev.target.value) || 0 })} /></label>
+        {isFrame ? (
+          <select className="inv-select" value={Object.entries(FRAME_SIZES).find(([, s]) => s.w === d.w && s.h === d.h)?.[0] ?? ""} aria-label={t("lb2.size")}
+            onChange={(ev) => { const s = FRAME_SIZES[ev.target.value as keyof typeof FRAME_SIZES]; if (s) edit({ w: s.w, h: s.h, r: 0 }); }}>
+            {Object.entries(FRAME_SIZES).map(([id, s]) => <option key={id} value={id}>{t(`lb2.frame.${id}`)} · {sizeLabel(s)}</option>)}
+          </select>
+        ) : (
+          <>
+            <select className="inv-select" value={preset} aria-label={t("lb2.size")}
+              onChange={(ev) => { const s = LABEL_SIZES.find((x) => x.id === ev.target.value); if (s) edit({ w: s.w, h: s.h, r: s.r }); }}>
+              <option value="">{t("lb2.size.custom")}</option>
+              {LABEL_SIZES.map((s) => <option key={s.id} value={s.id}>{sizeLabel(s)}</option>)}
+            </select>
+            <label className="ov-dim">{t("lb2.w")} <input className="ov-input lbl-num" type="number" min={5} max={200} step={0.5} value={d.w} onChange={(ev) => edit({ w: Number(ev.target.value) || d.w })} /></label>
+            <label className="ov-dim">{t("lb2.h")} <input className="ov-input lbl-num" type="number" min={5} max={287} step={0.5} value={d.h} onChange={(ev) => edit({ h: Number(ev.target.value) || d.h })} /></label>
+            <label className="ov-dim">{t("lb2.r")} <input className="ov-input lbl-num" type="number" min={0} max={20} step={0.5} value={d.r} onChange={(ev) => edit({ r: Number(ev.target.value) || 0 })} /></label>
+          </>
+        )}
         <select className="inv-select" value={d.folderId} aria-label={t("lb2.folder")} onChange={(ev) => edit({ folderId: ev.target.value } as Partial<Design>, false)}>
           {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
@@ -285,11 +304,15 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
         <QrButton onAdd={(data) => add({ t: "qr", x: 1, y: 1, size: Math.min(20, d.h - 2, d.w - 2), data })} />
         <button type="button" className="ov-btn ov-btn--ghost" onClick={() => add({ t: "line", x: 2, y: mid.y, x2: d.w - 2, y2: mid.y, w: 0.3 })}>{t("lb2.add.line")}</button>
         <button type="button" className="ov-btn ov-btn--ghost" onClick={() => add({ t: "rect", x: 1, y: 1, w: d.w - 2, h: d.h - 2, r: 1, line: 0.3 })}>{t("lb2.add.rect")}</button>
+        {isFrame && <button type="button" className="ov-btn ov-btn--ghost" onClick={() => add({ t: "field", x: mid.x, y: mid.y, key: "title", size: 3 })}>{t("lb2.add.field")}</button>}
+        {isFrame && !d.els.some((x) => x.t === "area") && (
+          <button type="button" className="ov-btn ov-btn--ghost" onClick={() => add({ t: "area", x: 24, y: 18, w: d.w - 38, h: d.h - 80 })}>{t("lb2.add.area")}</button>
+        )}
         <span className="lbl-lbe__sep" />
         <button type="button" className="ov-btn ov-btn--ghost" disabled={!past.length} onClick={undo} title="Ctrl+Z">↶</button>
         <button type="button" className="ov-btn ov-btn--ghost" disabled={!future.length} onClick={redo} title="Ctrl+Y">↷</button>
         <label className="ov-dim"><input type="checkbox" checked={grid} onChange={(ev) => setGrid(ev.target.checked)} /> {t("lb2.grid")}</label>
-        <label className="ov-dim">{t("lb2.zoom")} <input type="range" min={2} max={10} step={1} value={zoom} onChange={(ev) => setZoom(Number(ev.target.value))} /></label>
+        <label className="ov-dim">{t("lb2.zoom")} <input type="range" min={isFrame ? 1 : 2} max={isFrame ? 4 : 10} step={isFrame ? 0.5 : 1} value={zoom} onChange={(ev) => setZoom(Number(ev.target.value))} /></label>
       </div>
 
       <div className="lbl-lbe__work">
@@ -331,8 +354,8 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
       {error && <p className="ov-err" role="alert">{error}</p>}
       <div className="lbl-lbe__bar">
         <button type="button" className="ov-btn ov-btn--primary" onClick={() => void save()}>{saved ? t("lb2.saved") : t("lb2.save")}</button>
-        <label className="ov-dim">{t("lb2.copies")} <input className="ov-input lbl-num" type="number" min={1} max={50} value={copies} onChange={(ev) => setCopies(Math.max(1, Math.min(50, Number(ev.target.value) || 1)))} /></label>
-        <button type="button" className="ov-btn ov-btn--ghost" onClick={() => void queue()}>{t("lb2.queue")}</button>
+        {!isFrame && <label className="ov-dim">{t("lb2.copies")} <input className="ov-input lbl-num" type="number" min={1} max={50} value={copies} onChange={(ev) => setCopies(Math.max(1, Math.min(50, Number(ev.target.value) || 1)))} /></label>}
+        {!isFrame && <button type="button" className="ov-btn ov-btn--ghost" onClick={() => void queue()}>{t("lb2.queue")}</button>}
         <button type="button" className="ov-btn ov-btn--ghost" onClick={() => { if (saved || window.confirm(t("lb2.leave.ask"))) onClose(); }}>{t("lb.close")}</button>
         <span className="lbl-lbe__sep" />
         <button type="button" className="lbl-linkbutton" onClick={() => void del()}>{t("lb2.delete")}</button>
@@ -409,6 +432,24 @@ function Props({ e, lang, onChange, onRemove, onFront, onBack, onDuplicate }: {
       )}
       {e.t === "line" && <>{num("x2", e.x2)}{num("y2", e.y2)}{num("w", e.w, { min: 0.1, max: 5, step: 0.1 })}</>}
       {e.t === "rect" && <>{num("w", e.w)}{num("h", e.h)}{num("r", e.r ?? 0, { min: 0, max: 50 })}{num("line", e.line, { min: 0, max: 5, step: 0.1 })}</>}
+      {e.t === "area" && <>{num("w", e.w, { min: 20 })}{num("h", e.h, { min: 20 })}</>}
+      {e.t === "field" && (
+        <>
+          <label className="lbl-lbe__field">{t("lb2.f.key")}
+            <select className="inv-select" value={e.key} onChange={(ev) => onChange({ key: ev.target.value } as Partial<El>)}>
+              {FRAME_FIELDS.map((k) => <option key={k} value={k}>{t(`lb2.key.${k}`)}</option>)}
+            </select>
+          </label>
+          {num("size", e.size, { min: 1, max: 20 })}
+          {num("maxW", e.maxW ?? 0, { min: 0, max: 400 })}
+          <label className="lbl-lbe__field"><input type="checkbox" checked={Boolean(e.bold)} onChange={(ev) => onChange({ bold: ev.target.checked } as Partial<El>)} /> {t("lb2.f.bold")}</label>
+          <label className="lbl-lbe__field">{t("lb2.f.align")}
+            <select className="inv-select" value={e.align ?? "start"} onChange={(ev) => onChange({ align: ev.target.value } as Partial<El>)}>
+              <option value="start">{t("lb2.f.align.start")}</option><option value="middle">{t("lb2.f.align.middle")}</option><option value="end">{t("lb2.f.align.end")}</option>
+            </select>
+          </label>
+        </>
+      )}
       {num("x", e.x)}{num("y", e.y)}
       <span className="lbl-lbe__row">
         <button type="button" className="lbl-linkbutton" onClick={onDuplicate} title="Ctrl+D">{t("lb2.duplicateEl")}</button>

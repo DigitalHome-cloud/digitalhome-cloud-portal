@@ -24,7 +24,7 @@ export interface SymbolCategory {
   symbols: Symbol[];
 }
 
-import { CATEGORIES } from "./symbols.generated";
+import { CATEGORIES } from "./symbols.generated.ts";
 export { CATEGORIES };
 
 const BY_ID = new Map<string, { s: Symbol; c: SymbolCategory }>();

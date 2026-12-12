@@ -325,6 +325,14 @@ const OverviewShell = ({
             help={h("rail.circuits", "What hangs on each circuit: the devices of the home and generic parts, placed as blocks from board to RCD to circuit.")}
           />
           <NavLink
+            icon={IC.plan}
+            label="Single-line diagram"
+            to="/diagram"
+            active={active === "diagram"}
+            locked={!isAuthenticated}
+            help={h("rail.diagram", "Every board on its own sheet in a D-LAB-5 frame: print it, or download it as SVG or DXF.")}
+          />
+          <NavLink
             icon={IC.bolt}
             label="Electrical"
             to={designerView("electrical")}

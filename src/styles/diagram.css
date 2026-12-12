@@ -1,0 +1,10 @@
+/* The single-line diagram (/diagram, src/diagram/DiagramApp.tsx) */
+.dg-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 0 0 8px; }
+.dg-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--ov-muted); }
+.dg-field .ov-input { width: 12rem; }
+.dg-field--short .ov-input { width: 4.5rem; }
+.dg-sheet { margin: 20px 0 28px; }
+.dg-sheet__head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin: 0 0 8px; }
+.dg-sheet__actions { display: inline-flex; gap: 12px; margin-left: auto; }
+.dg-sheet__paper { background: #fff; border-radius: 4px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); overflow: hidden; max-width: 1400px; }
+.dg-sheet__paper svg { display: block; }

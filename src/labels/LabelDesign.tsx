@@ -13,9 +13,13 @@ export type El =
   | { t: "symbol"; x: number; y: number; id: string; size: number; rot?: number }
   | { t: "qr"; x: number; y: number; size: number; data: string }
   | { t: "line"; x: number; y: number; x2: number; y2: number; w: number }
-  | { t: "rect"; x: number; y: number; w: number; h: number; r?: number; line: number; fill?: string };
+  | { t: "rect"; x: number; y: number; w: number; h: number; r?: number; line: number; fill?: string }
+  /** A drawing frame's title-block value, filled in when a drawing is made (src/diagram/frame.ts). */
+  | { t: "field"; x: number; y: number; key: string; size: number; bold?: boolean; align?: "start" | "middle" | "end"; maxW?: number }
+  /** Where a frame's drawing goes. */
+  | { t: "area"; x: number; y: number; w: number; h: number };
 
-export interface Design { id?: string; folderId: string; name: string; w: number; h: number; r: number; els: El[]; at?: string }
+export interface Design { id?: string; folderId: string; name: string; w: number; h: number; r: number; els: El[]; at?: string; kind?: "frame" }
 
 /** The box an element takes, in mm: for selecting and dragging. */
 export function boxOf(e: El): { x: number; y: number; w: number; h: number } {
@@ -32,7 +36,12 @@ export function boxOf(e: El): { x: number; y: number; w: number; h: number } {
     }
     case "qr": return { x: e.x, y: e.y, w: e.size, h: e.size };
     case "line": return { x: Math.min(e.x, e.x2), y: Math.min(e.y, e.y2), w: Math.abs(e.x2 - e.x) || 0.5, h: Math.abs(e.y2 - e.y) || 0.5 };
-    case "rect": return { x: e.x, y: e.y, w: e.w, h: e.h };
+    case "rect": case "area": return { x: e.x, y: e.y, w: e.w, h: e.h };
+    case "field": {
+      const w = e.maxW ?? Math.max(4, (e.key.length + 2) * e.size * 0.55);
+      const x = e.align === "middle" ? e.x - w / 2 : e.align === "end" ? e.x - w : e.x;
+      return { x, y: e.y - e.size * 0.8, w, h: e.size };
+    }
   }
 }
 
@@ -77,6 +86,14 @@ export function Element({ e }: { e: El }) {
       return <line x1={e.x} y1={e.y} x2={e.x2} y2={e.y2} stroke="#000" strokeWidth={e.w} strokeLinecap="round" />;
     case "rect":
       return <rect x={e.x} y={e.y} width={e.w} height={e.h} rx={e.r ?? 0} fill={e.fill ?? "none"} stroke={e.line ? "#000" : "none"} strokeWidth={e.line} />;
+    // as the frame designer shows them: the field's name, the area dashed
+    case "field":
+      return (
+        <text x={e.x} y={e.y} fontSize={e.size} fontWeight={e.bold ? 700 : 400} textAnchor={e.align ?? "start"}
+          fontFamily="Inter, Arial, sans-serif" fill="#1f5fbf">{`‹${e.key}›`}</text>
+      );
+    case "area":
+      return <rect x={e.x} y={e.y} width={e.w} height={e.h} fill="rgba(31,95,191,0.05)" stroke="#1f5fbf" strokeWidth={0.3} strokeDasharray="3 2" />;
   }
 }
 
