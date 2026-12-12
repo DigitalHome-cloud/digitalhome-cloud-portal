@@ -86,13 +86,13 @@ export function subjectTags({ item, kind, room }) {
   return tags;
 }
 
-async function sha256Hex(blob) {
+export async function sha256Hex(blob) {
   const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** A 320 px WebP thumbnail of a photo, or null if the browser cannot make one. */
-async function thumbnail(file) {
+export async function thumbnail(file) {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, 320 / Math.max(bmp.width, bmp.height));

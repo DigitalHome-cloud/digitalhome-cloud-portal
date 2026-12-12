@@ -1,0 +1,67 @@
+/* The phone walk (/c, darkfactory ADR 0029) on the ID card's phone styles (.idc-*), and the walks on Configurations (.cw-*). */
+.cap .idc-main { padding-bottom: 40px; }
+.cap-h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.cap-h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.cap-dim { color: var(--ov-muted); font-weight: 500; }
+.cap-back { align-self: flex-start; background: none; border: 0; color: var(--ov-cyan); font: 500 15px "IBM Plex Sans", system-ui, sans-serif; padding: 4px 0; cursor: pointer; }
+.cap-link { background: none; border: 0; color: var(--ov-cyan); font: 500 14px "IBM Plex Sans", system-ui, sans-serif; padding: 6px 0; cursor: pointer; }
+.cap-big { font-size: 17px; padding: 16px; }
+.cap-done { color: var(--ov-green); margin: 8px 0 0; }
+.cap-toast { background: rgba(111, 174, 126, 0.14); border: 1px solid var(--ov-green); color: var(--ov-text); border-radius: 8px; padding: 10px 12px; margin: 0; }
+.cap-new { color: var(--ov-amber); font-weight: 500; font-size: 12px; }
+.cap-roomhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cap-roomhead .idc-room, .cap-roomhead .cap-h2 { margin: 0; }
+.cap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 6px 0; }
+.cap-grid--fn { grid-template-columns: 1fr; }
+.cap-choice { min-height: 48px; padding: 10px 12px; text-align: left; background: var(--ov-bg); color: var(--ov-text); border: 1px solid var(--ov-line-2, var(--ov-line));
+  border-radius: 8px; font: 500 15px "IBM Plex Sans", system-ui, sans-serif; cursor: pointer; }
+.cap-choice.is-on { border-color: var(--ov-green); background: rgba(111, 174, 126, 0.12); }
+.cap-choice small { color: var(--ov-amber); font-size: 11px; }
+.cap-fn { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.cap-sym { width: 28px; height: 28px; flex: none; color: var(--ov-cyan); }
+.cap-sym--none { display: inline-flex; align-items: center; justify-content: center; color: var(--ov-muted); }
+.cap-label { display: block; font-size: 13px; color: var(--ov-muted); margin: 12px 0 2px; }
+.cap-list { list-style: none; margin: 0; padding: 0; }
+.cap-entry { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--ov-line);
+  color: var(--ov-text); text-align: left; font: 15px "IBM Plex Sans", system-ui, sans-serif; cursor: pointer; }
+.cap-entry:disabled { cursor: default; }
+.cap-entry > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cap-entry small { color: var(--ov-muted); font-size: 12px; }
+.cap-entry .cap-comment { color: var(--ov-purple); }
+.cap-badge { font-size: 12px; color: var(--ov-muted); }
+.cap-chips { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cap-chips li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--ov-line); border-radius: 8px; font-size: 14px; }
+.cap-chips li button { margin-left: auto; background: none; border: 0; color: var(--ov-muted); font-size: 20px; cursor: pointer; padding: 0 6px; }
+.cap-row { display: flex; gap: 8px; align-items: center; }
+.cap-row .idc-input { flex: 1; }
+.cap-tool { flex: none; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--ov-cyan); background: none; color: var(--ov-cyan); font: 500 14px "IBM Plex Sans", system-ui, sans-serif; cursor: pointer; }
+.cap-scan { display: flex; flex-direction: column; gap: 8px; }
+.cap-scan video { width: 100%; border-radius: 8px; }
+.cap-photo { padding: 0; border: 0; background: none; cursor: pointer; aspect-ratio: 1; overflow: hidden; border-radius: 6px; }
+.cap-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cap-photobtn { display: block; text-align: center; }
+.cap-more summary { cursor: pointer; color: var(--ov-cyan); font-size: 14px; padding: 6px 0; }
+.cap-langs { display: flex; gap: 12px; justify-content: center; }
+.cap-langs a { color: var(--ov-muted); }
+
+/* Configurations: Record on phone, the walks and the inbox */
+.cw { margin-top: 28px; }
+.cw-qr { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; background: var(--ov-panel); border: 1px solid var(--ov-line); border-radius: 10px; padding: 16px; margin: 12px 0; }
+.cw-qr-code { width: 220px; background: #fff; border-radius: 8px; padding: 8px; }
+.cw-qr-code svg { display: block; width: 100%; height: auto; }
+.cw-qr-text { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px; }
+.cw-url { font: 12px "IBM Plex Mono", monospace; word-break: break-all; color: var(--ov-muted); }
+.cw-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.cw-form input, .cw-form select { background: var(--ov-bg); color: var(--ov-text); border: 1px solid var(--ov-line); border-radius: 6px; padding: 7px 10px; font: 14px "IBM Plex Sans", system-ui, sans-serif; }
+.cw-walk { background: var(--ov-panel); border: 1px solid var(--ov-line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+.cw-entries { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cw-entries td, .cw-entries th { text-align: left; padding: 6px 8px; border-top: 1px solid var(--ov-line); vertical-align: top; }
+.cw-entries small { color: var(--ov-muted); display: block; }
+.cw-thumbs { display: flex; gap: 4px; flex-wrap: wrap; }
+.cw-thumbs img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; }
+.cw-comment { color: var(--ov-purple); font-size: 13px; margin: 4px 0; }
+.cw-st { font: 500 11px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--ov-line); }
+.cw-st--open { color: var(--ov-cyan); }
+.cw-st--submitted { color: var(--ov-amber); border-color: var(--ov-amber); }
+.cw-st--taken, .cw-st--done { color: var(--ov-green); }
+@media (max-width: 640px) { .cw-entries .cw-hide-s { display: none; } }
