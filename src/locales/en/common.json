@@ -1205,5 +1205,7 @@
   "inv.match.linkedList": "Linked ({{n}})",
   "inv.match.gone": "unit {{id}}, no longer in this home",
   "inv.match.unlink": "Unlink",
-  "inv.match.unlinked": "Unlinked."
+  "inv.match.unlinked": "Unlinked.",
+  "nw.edgeSeen": "This is the home's edge ({{name}}).",
+  "nw.edgeFill": "It is the planned edge server"
 }

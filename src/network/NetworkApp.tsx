@@ -22,7 +22,7 @@ import { flatten, type Tree } from "../spaces/model";
 import { Sym } from "../capture/Sym";
 import { fnLabel, symbolOf, type Fn } from "../capture/model";
 import {
-  ADDRESSING, MEDIA, edgePlan, findingsOf, fromScanOps, hasServer, mayMount, freePosition, reservationLine, rowOf, rowOps, rowProblems,
+  ADDRESSING, MEDIA, edgeFill, edgePlan, findingsOf, fromScanOps, hasServer, mayMount, freePosition, reservationLine, rowOf, rowOps, rowProblems,
   scanKey, slots, statusOf, topology,
   type Cabinet, type Loaded, type NetDevice, type Node, type Op, type RowEdit, type ScanDevice,
 } from "./model";
@@ -247,8 +247,20 @@ export const NetworkApp: React.FC<{ home: Here | null; smartHomeId: string }> = 
             <section className="nw-panel nw-wide nw-noprint">
               <h2 className="nw-h">{t("nw.unknown", { n: unknown.length })}</h2>
               <p className="ov-dim nw-small">{t("nw.unknownHint")}</p>
-              {unknown.map((s) => <Unknown key={scanKey(s)} t={t} s={s} fns={fns} lang={lang} busy={busy} roomSelect={roomSelect}
-                onAdd={(o) => void apply(fromScanOps(s, o))} onIgnore={() => ignore(s)} />)}
+              {unknown.map((s) => {
+                const fill = edgeFill(net, s);
+                return fill
+                  ? (
+                    <div key={scanKey(s)} className="nw-unknown">
+                      <span className="nw-mono">{s.ip}</span>
+                      <span className="nw-mono ov-dim">{s.mac}</span>
+                      <span>{t("nw.edgeSeen", { name: s.hostname ?? "" })}</span>
+                      <button type="button" className="ov-btn ov-btn--primary nw-small" disabled={busy} onClick={() => void apply(fill)}>{t("nw.edgeFill")}</button>
+                    </div>
+                  )
+                  : <Unknown key={scanKey(s)} t={t} s={s} fns={fns} lang={lang} busy={busy} roomSelect={roomSelect}
+                    onAdd={(o) => void apply(fromScanOps(s, o))} onIgnore={() => ignore(s)} />;
+              })}
             </section>
           )}
 

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  edgePlan, freeHost, freePosition, fromScanOps, hasServer, macText, mayMount, reservationLine, rowOf, rowOps, rowProblems,
+  edgeFill, edgePlan, freeHost, freePosition, fromScanOps, hasServer, macText, mayMount, reservationLine, rowOf, rowOps, rowProblems,
   slots, topology, wouldLoop, type Cabinet, type NetDevice, type Network,
 } from "../../src/network/model.ts";
 
@@ -106,4 +106,12 @@ test("a reservation line is description, MAC, address; a MAC reads in any common
   assert.equal(macText("AA-BB-CC-00-00-01"), "aa:bb:cc:00:00:01");
   assert.equal(macText("aabb.cc00.0001"), "aa:bb:cc:00:00:01");
   assert.equal(macText("zz"), null);
+});
+
+test("the edge in its own scan fills the planned server's MAC, keeping the planned address", () => {
+  const planned = { ...net, devices: [...net.devices, dev("edge", { types: ["brick:Server"], role: "infrastructure", ip: "10.0.0.2", addressing: "reserved", toVerify: true })] };
+  assert.deepEqual(edgeFill(planned, { ip: "10.0.0.33", mac: "aa:bb:cc:00:00:99", hostname: "edgebox", role: "edge" }),
+    [{ op: "setAddress", device: "urn:x:edge", mac: "aa:bb:cc:00:00:99", hostname: "edgebox" }]);
+  assert.equal(edgeFill(planned, { ip: "10.0.0.33", mac: "aa:bb:cc:00:00:99", role: "device" }), null);
+  assert.equal(edgeFill(net, { ip: "10.0.0.33", mac: "aa:bb:cc:00:00:99", role: "edge" }), null, "no server planned");
 });

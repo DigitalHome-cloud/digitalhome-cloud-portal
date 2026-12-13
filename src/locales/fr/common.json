@@ -1205,5 +1205,7 @@
   "inv.match.linkedList": "Reliées ({{n}})",
   "inv.match.gone": "unité {{id}}, plus dans cette maison",
   "inv.match.unlink": "Délier",
-  "inv.match.unlinked": "Déliée."
+  "inv.match.unlinked": "Déliée.",
+  "nw.edgeSeen": "C'est l'edge de la maison ({{name}}).",
+  "nw.edgeFill": "C'est le serveur edge prévu"
 }

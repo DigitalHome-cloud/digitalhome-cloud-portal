@@ -1205,5 +1205,7 @@
   "inv.match.linkedList": "Verknüpft ({{n}})",
   "inv.match.gone": "Einheit {{id}}, nicht mehr in diesem Haus",
   "inv.match.unlink": "Lösen",
-  "inv.match.unlinked": "Gelöst."
+  "inv.match.unlinked": "Gelöst.",
+  "nw.edgeSeen": "Das ist der Edge des Hauses ({{name}}).",
+  "nw.edgeFill": "Das ist der geplante Edge-Server"
 }

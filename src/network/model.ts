@@ -220,6 +220,19 @@ export function fromScanOps(s: ScanDevice, o: { label: string; functions: string
   ];
 }
 
+/**
+ * The edge found itself in its scan (role "edge") and a server is planned
+ * without a MAC: the scan fills the slot — its MAC, and its hostname when
+ * the plan has none. The planned (reserved) address stays: the router
+ * gives it once the reservation is entered.
+ */
+export function edgeFill(net: Network, s: ScanDevice): Op[] | null {
+  if (s.role !== "edge" || !s.mac) return null;
+  const server = net.devices.find((d) => d.types.some((t) => /Server$/.test(t)) && !d.mac);
+  if (!server || net.devices.some((d) => d.mac === s.mac)) return null;
+  return [{ op: "setAddress", device: server.iri, mac: s.mac, ...(s.hostname && !server.hostname && /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(s.hostname) ? { hostname: s.hostname } : {}) }];
+}
+
 /** A scanned device's key, for "ignore (personal)": its MAC, else its address. */
 export const scanKey = (s: ScanDevice) => s.mac || s.ip;
 
