@@ -66,16 +66,14 @@ export function macText(s: unknown): string | null {
   return hex.match(/../g)!.join(":");
 }
 
-/** The first free host number in [from, to] of the subnet, outside the DHCP range; null when none. */
+/** The first free host number in [from, to] of the subnet, for a reservation (which may lie inside the DHCP range); null when none. */
 export function freeHost(net: Network, [from, to]: [number, number]): string | null {
   const sub = subnetOf(net.subnet);
   if (!sub) return null;
-  const a = ipNumber(net.dhcpStart), b = ipNumber(net.dhcpEnd);
   const used = new Set(net.devices.map((d) => ipNumber(d.ip)).filter((x): x is number => x !== null));
   for (let h = from; h <= to; h++) {
     const ip = sub.base + h;
     if (ip <= sub.base || ip >= sub.base + sub.size - 1) continue;
-    if (a !== null && b !== null && ip >= a && ip <= b) continue;
     if (!used.has(ip)) return ipText(ip);
   }
   return null;

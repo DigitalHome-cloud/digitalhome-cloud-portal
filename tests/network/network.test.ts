@@ -70,9 +70,10 @@ test("a row's edit becomes setAddress for what changed, and connect or disconnec
   assert.deepEqual(rowOps(lamp, { ...rowOf(lamp), uplink: ap.iri, medium: "wifi-2.4" }), [{ op: "connect", device: lamp.iri, to: ap.iri, medium: "wifi-2.4" }]);
 });
 
-test("a free host skips used addresses and the DHCP range", () => {
+test("a free host skips used addresses; a reservation may lie inside the DHCP range", () => {
   assert.equal(freeHost(net, [2, 9]), "10.0.0.2");
-  assert.equal(freeHost({ ...net, devices: [...net.devices, dev("x", { ip: "10.0.0.2" })] }, [2, 9]), null);
+  assert.equal(freeHost(net, [4, 9]), "10.0.0.4", "inside the range .4–.9");
+  assert.equal(freeHost({ ...net, devices: [...net.devices, dev("x", { ip: "10.0.0.2" })] }, [2, 9]), "10.0.0.4", ".3 is the ap's, .4 lies in the range");
   assert.equal(freeHost({ ...net, subnet: undefined }, [2, 9]), null);
 });
 

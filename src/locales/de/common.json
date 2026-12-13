@@ -1104,7 +1104,7 @@
   "nw.gateway": "Gateway und DHCP-Server: {{name}} ({{ip}})",
   "nw.findings": "Befunde ({{n}})",
   "nw.noFindings": "Nichts zu melden.",
-  "nw.suggestion": "Vorgeschlagene feste Adressen ({{n}}): Infrastruktur in .2–.9, die übrigen Geräte in .50–.79, nie im DHCP-Bereich.",
+  "nw.suggestion": "Vorgeschlagene feste Adressen ({{n}}): Reservierungen im Router — Infrastruktur in .2–.9, die übrigen Geräte in .50–.79; ein Gerät behält eine freie Adresse, die es schon hat, und eines, das seine Adresse selbst im DHCP-Bereich setzt, wird dort reserviert.",
   "nw.applySuggestion": "Vorschlag übernehmen",
   "nw.devices": "Geräte im Netzwerk",
   "nw.scanAt": "Edge-Scan vom {{at}}",

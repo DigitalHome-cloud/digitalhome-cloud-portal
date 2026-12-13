@@ -1104,7 +1104,7 @@
   "nw.gateway": "Passerelle et serveur DHCP : {{name}} ({{ip}})",
   "nw.findings": "Constats ({{n}})",
   "nw.noFindings": "Rien à signaler.",
-  "nw.suggestion": "Adresses fixes proposées ({{n}}) : l'infrastructure en .2–.9, les autres appareils en .50–.79, jamais dans la plage DHCP.",
+  "nw.suggestion": "Adresses fixes proposées ({{n}}) : des réservations sur le routeur — l'infrastructure en .2–.9, les autres appareils en .50–.79 ; un appareil garde une adresse libre qu'il a déjà, et celui qui règle lui-même son adresse dans la plage DHCP y est réservé.",
   "nw.applySuggestion": "Appliquer la proposition",
   "nw.devices": "Appareils du réseau",
   "nw.scanAt": "Scan de l'edge du {{at}}",

@@ -1104,7 +1104,7 @@
   "nw.gateway": "Gateway and DHCP server: {{name}} ({{ip}})",
   "nw.findings": "Findings ({{n}})",
   "nw.noFindings": "Nothing to report.",
-  "nw.suggestion": "Suggested fixed addresses ({{n}}): infrastructure in .2–.9, the other devices in .50–.79, never inside the DHCP range.",
+  "nw.suggestion": "Suggested fixed addresses ({{n}}): reservations on the router — infrastructure in .2–.9, the other devices in .50–.79; a device keeps a free address it already has, and one that sets its own address inside the DHCP range is reserved there.",
   "nw.applySuggestion": "Apply the suggestion",
   "nw.devices": "Devices on the network",
   "nw.scanAt": "Edge scan of {{at}}",
