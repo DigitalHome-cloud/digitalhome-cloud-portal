@@ -1190,5 +1190,20 @@
   "nw.copied": "kopiert",
   "nw.print": "Drucken",
   "nw.leaseNote": "Der Router vergibt die reservierte Adresse bei der nächsten Lease-Erneuerung, bis zu einem halben Tag später; ein Neustart des Geräts beschleunigt das.",
-  "help.rail.network": "Das Netzwerk des Hauses: Adressen, die Reservierungen für den Router, der Schrank der Geräte, neben dem, was der Edge zuletzt gesehen hat."
+  "help.rail.network": "Das Netzwerk des Hauses: Adressen, die Reservierungen für den Router, der Schrank der Geräte, neben dem, was der Edge zuletzt gesehen hat.",
+  "inv.match.title": "Einheiten der Konfiguration zuordnen",
+  "inv.match.intro": "Welches Gerät der Konfiguration jede Einheit hier ist. Die Vorschläge ergeben sich aus Raum und Name; verknüpft wird erst, wenn Sie bestätigen. Die Verknüpfung wird am Gerät gespeichert, in einer Planungsoption.",
+  "inv.match.newOption": "Inventar",
+  "inv.match.inOption": "Die Verknüpfungen liegen in einer Planungsoption, bis diese live geschaltet wird.",
+  "inv.match.proposed": "Vorgeschlagen ({{n}})",
+  "inv.match.sameRoom": "gleicher Raum ·",
+  "inv.match.link": "{{n}} verknüpfen",
+  "inv.match.linked": "{{n}} verknüpft.",
+  "inv.match.byHand": "Nicht zugeordnet ({{n}}): Gerät wählen",
+  "inv.match.which": "Welches Gerät?",
+  "inv.match.allLinked": "Jede Einheit ist mit einem Gerät verknüpft.",
+  "inv.match.linkedList": "Verknüpft ({{n}})",
+  "inv.match.gone": "Einheit {{id}}, nicht mehr in diesem Haus",
+  "inv.match.unlink": "Lösen",
+  "inv.match.unlinked": "Gelöst."
 }

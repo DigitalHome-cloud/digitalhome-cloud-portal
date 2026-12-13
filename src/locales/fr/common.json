@@ -1190,5 +1190,20 @@
   "nw.copied": "copié",
   "nw.print": "Imprimer",
   "nw.leaseNote": "Le routeur attribue l'adresse réservée au prochain renouvellement du bail, jusqu'à une demi-journée plus tard ; redémarrer l'appareil accélère les choses.",
-  "help.rail.network": "Le réseau de la maison : adresses, réservations pour le routeur, l'armoire des appareils, à côté de ce que l'edge a vu en dernier."
+  "help.rail.network": "Le réseau de la maison : adresses, réservations pour le routeur, l'armoire des appareils, à côté de ce que l'edge a vu en dernier.",
+  "inv.match.title": "Associer les unités à la configuration",
+  "inv.match.intro": "Quel appareil de la configuration est chaque unité ici. Les propositions viennent de la pièce et du nom ; rien n'est relié avant votre confirmation. Le lien est gardé sur l'appareil, dans une option de planification.",
+  "inv.match.newOption": "Inventaire",
+  "inv.match.inOption": "Les liens sont dans une option de planification jusqu'à sa mise en service.",
+  "inv.match.proposed": "Proposés ({{n}})",
+  "inv.match.sameRoom": "même pièce ·",
+  "inv.match.link": "Relier {{n}}",
+  "inv.match.linked": "{{n}} reliée(s).",
+  "inv.match.byHand": "Non associées ({{n}}) : choisissez l'appareil",
+  "inv.match.which": "Quel appareil ?",
+  "inv.match.allLinked": "Chaque unité est reliée à un appareil.",
+  "inv.match.linkedList": "Reliées ({{n}})",
+  "inv.match.gone": "unité {{id}}, plus dans cette maison",
+  "inv.match.unlink": "Délier",
+  "inv.match.unlinked": "Déliée."
 }

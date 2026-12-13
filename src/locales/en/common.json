@@ -1190,5 +1190,20 @@
   "nw.copied": "copied",
   "nw.print": "Print",
   "nw.leaseNote": "The router gives a device its reserved address at its next lease renewal, up to half a day later; restarting the device makes it sooner.",
-  "help.rail.network": "The home's network: addresses, the reservations for the router, the cabinet its devices sit in, beside what the edge last saw."
+  "help.rail.network": "The home's network: addresses, the reservations for the router, the cabinet its devices sit in, beside what the edge last saw.",
+  "inv.match.title": "Match units to the configuration",
+  "inv.match.intro": "Which device of the configuration each unit here is. Proposals come from the room and the name; nothing is linked until you confirm. The link is kept on the device, in a planning option.",
+  "inv.match.newOption": "Inventory",
+  "inv.match.inOption": "The links are in a planning option until it is made live.",
+  "inv.match.proposed": "Proposed ({{n}})",
+  "inv.match.sameRoom": "same room ·",
+  "inv.match.link": "Link {{n}}",
+  "inv.match.linked": "{{n}} linked.",
+  "inv.match.byHand": "Not matched ({{n}}): pick the device",
+  "inv.match.which": "Which device?",
+  "inv.match.allLinked": "Every unit is linked to a device.",
+  "inv.match.linkedList": "Linked ({{n}})",
+  "inv.match.gone": "unit {{id}}, no longer in this home",
+  "inv.match.unlink": "Unlink",
+  "inv.match.unlinked": "Unlinked."
 }

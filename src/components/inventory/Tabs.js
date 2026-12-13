@@ -7,6 +7,7 @@ import { inventoryClient as inv } from "../../utils/inventory";
 import { configurations, graphText } from "../../utils/homeConfig";
 import { liveRooms } from "../../utils/twinRooms";
 import { loadModels } from "../../utils/market";
+import { MatchUnits } from "../../inventory/MatchUnits";
 
 // The Inventory page's tabs (darkfactory ADR 0021, amended 2026-12-08):
 // Devices (the units of the active home), Catalogue (the organisation's
@@ -50,7 +51,7 @@ const boxHref = (id) => `/t/?b=${encodeURIComponent(id)}`;
 
 export function DevicesTab() {
   const { t } = useTranslation();
-  const { here, admin } = useInvScope();
+  const { here, admin, smartHomeId } = useInvScope();
   const homeId = here.homeId;
   const units = useLoad(() => inv.read("units", { homeId }), [homeId]);
   const articles = useLoad(() => inv.read("articles", { homeId }), [homeId]);
@@ -134,6 +135,8 @@ export function DevicesTab() {
           </table>
         )}
       </div>
+
+      <MatchUnits homeId={homeId} smartHomeId={smartHomeId} units={units.data} />
 
       {admin && (
         <div className="invp-card">
