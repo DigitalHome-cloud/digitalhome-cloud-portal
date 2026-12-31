@@ -5,6 +5,10 @@
  *   dhc:floorAreaM2). Drag a room to move it (its placed items and openings
  *   move with it), a corner to reshape it; double-click an edge's middle for
  *   a new corner, Alt-click a corner to drop it.
+ * - Zones (rec:Zone): in a room, or over several rooms of the level; dashed
+ *   outlines without walls, over the rooms. A room's zones move with it.
+ *   With the zone tool, drag a rectangle: over one room it is a zone in it,
+ *   over several a zone on the level that spans them.
  * - Walls: the outlines, drawn as walls: an edge another room shares is an
  *   inner wall, any other an outer one.
  * - Doors and windows (rec:Door, rec:Window with dhc:planOpening): with the
@@ -21,45 +25,52 @@
  */
 import * as React from "react";
 import {
-  WALL, area, dropVertex, inside, mark, move, moveVertex, nearestEdge, openingOn, place, sharedEdges, spotFor, splitEdge, swing, view, type Pt,
+  WALL, area, bounds, dropVertex, inside, mark, move, moveVertex, nameSpot, nearestEdge, openingOn, place, sharedEdges, spotFor, splitEdge, rect, span, swing, under, view, type Pt,
 } from "./plan";
 import type { Located, Op, Opening, SpaceNode, flatten } from "./model";
 
 type TFn = (key: string, vars?: Record<string, unknown>) => string;
-type Tool = "select" | "door" | "window";
+type Tool = "select" | "door" | "window" | "zone";
 type Drag =
   | { what: "room"; iri: string; mode: "move" | number; from: Pt; start: Pt[] }
   | { what: "item"; iri: string; room: Pt[]; from: Pt; start: Pt }
   | { what: "opening"; iri: string; room: Pt[]; from: Pt; start: Pt; width: number }
+  | { what: "zone"; from: Pt; to: Pt }
   | { what: "pan"; from: [number, number]; centre: Pt }
   | null;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const pts = (p: Pt[]) => p.map((q) => q.join(",")).join(" ");
 const ZOOM = { min: 0.5, max: 12 };
 const SITE = "site";
+/** A level's shapes: its rooms, then the zones over them (those on the level first, a room's own on top). */
+const roomsOf = (level?: SpaceNode): SpaceNode[] => {
+  const kids = level?.children ?? [], rooms = kids.filter((c) => c.kind === "room");
+  return [...rooms, ...kids.filter((c) => c.kind === "zone"), ...rooms.flatMap((r) => r.children.filter((z) => z.kind === "zone"))];
+};
 
 export const PlanView: React.FC<{
   all: ReturnType<typeof flatten>; t: TFn; busy: boolean; sel: string; setSel: (iri: string) => void;
-  onOps: (ops: Op[]) => void;
+  onOps: (ops: Op[]) => Promise<Record<string, string> | null>;
 }> = ({ all, t, busy, sel, setSel, onOps }) => {
   const levels = all.filter((x) => x.n.kind === "level").map((x) => x.n);
   const site = all.find((x) => x.n.kind === "site")?.n;
   // the site's shapes: its buildings and outdoor areas, an area's zones after it (drawn over it)
   const onPlot = all.filter((x) => x.n.kind === "building" || x.n.kind === "outdoor").sort((a, b) => a.depth - b.depth);
-  const selLevel = levels.find((l) => l.iri === sel || l.children.some((c) => c.iri === sel));
+  const selLevel = levels.find((l) => l.iri === sel || l.children.some((c) => c.iri === sel || c.children.some((z) => z.iri === sel)));
   const selOnPlot = onPlot.some((x) => x.n.iri === sel) && !selLevel;
   const [levelIri, setLevelIri] = React.useState(selOnPlot || !levels.length ? SITE : selLevel?.iri ?? levels[0]?.iri ?? "");
   const onSite = levelIri === SITE && Boolean(site);
   const level = onSite ? undefined : levels.find((l) => l.iri === levelIri) ?? levels[0];
-  const rooms = onSite ? onPlot.map((x) => x.n) : (level?.children ?? []).filter((c) => c.kind === "room");
-  /** An outdoor area's zones, at any depth: they move with it. */
+  const rooms = onSite ? onPlot.map((x) => x.n) : roomsOf(level);
+  /** What moves with a shape: a room's zones, an outdoor area's areas at any depth. */
   const zonesOf = React.useCallback((iri: string): SpaceNode[] => {
     const out: SpaceNode[] = [];
     const walk = (n: SpaceNode) => n.children.filter((c) => c.kind === "outdoor").forEach((c) => { out.push(c); walk(c); });
-    const n = onPlot.find((x) => x.n.iri === iri)?.n;
-    if (n && n.kind === "outdoor") walk(n);
+    const n = all.find((x) => x.n.iri === iri)?.n;
+    if (n?.kind === "outdoor") walk(n);
+    if (n?.kind === "room") out.push(...n.children.filter((c) => c.kind === "zone"));
     return out;
-  }, [onPlot]);
+  }, [all]);
   const parentOf = (iri: string) => all.find((x) => x.n.iri === iri)?.parent ?? null;
   const [draft, setDraft] = React.useState<Record<string, Pt[]>>({});
   const [spots, setSpots] = React.useState<Record<string, Pt>>({});
@@ -87,7 +98,7 @@ export const PlanView: React.FC<{
   const c: Pt = centre ?? [base.x + base.w / 2, base.y + base.h / 2];
   const box = { w: base.w / zoom, h: base.h / zoom, x: c[0] - base.w / zoom / 2, y: c[1] - base.h / zoom / 2 };
   const stroke = Math.max(box.w, box.h) / 300;
-  const shared = React.useMemo(() => sharedEdges(drawn.map((r) => shape(r)!)), [drawn, draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shared = React.useMemo(() => sharedEdges(drawn.map((r) => (r.kind === "zone" ? [] : shape(r)!))), [drawn, draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** While a room is dragged, what it carries moves with it. */
   const carried = (room: SpaceNode, p: Pt): Pt => {
@@ -117,6 +128,7 @@ export const PlanView: React.FC<{
     if (busy) return;
     e.stopPropagation();
     const p = shape(n)!;
+    if (tool === "zone") { capture(e); setDrag({ what: "zone", from: at(e), to: at(e) }); return; }
     if (tool !== "select" && mode === "move") {
       // a click inside a room with the door or window tool: on its nearest wall
       const w = tool === "door" ? 0.9 : 1.2;
@@ -144,6 +156,7 @@ export const PlanView: React.FC<{
   const downBackground = (e: React.PointerEvent) => {
     setOpening("");
     capture(e);
+    if (tool === "zone") { if (!busy) setDrag({ what: "zone", from: at(e), to: at(e) }); return; }
     setDrag({ what: "pan", from: [e.clientX, e.clientY], centre: c });
   };
   const moving = (e: React.PointerEvent) => {
@@ -156,6 +169,7 @@ export const PlanView: React.FC<{
       return;
     }
     const [x, y] = at(e);
+    if (drag.what === "zone") { setDrag({ ...drag, to: [x, y] }); return; }
     const dx = x - drag.from[0], dy = y - drag.from[1];
     if (drag.what === "item") {
       const next: Pt = [r2(drag.start[0] + dx), r2(drag.start[1] + dy)];
@@ -168,17 +182,32 @@ export const PlanView: React.FC<{
       return;
     }
     if (drag.mode === "move") {
-      // an area takes its drawn zones along
-      const zones = onSite ? zonesOf(drag.iri).filter((z) => z.plan) : [];
+      // a room or an area takes its drawn zones along
+      const zones = zonesOf(drag.iri).filter((z) => z.plan);
       setDraft((d) => ({ ...d, [drag.iri]: move(drag.start, dx, dy), ...Object.fromEntries(zones.map((z) => [z.iri, move(z.plan as Pt[], dx, dy)])) }));
       return;
     }
     setDraft((d) => ({ ...d, [drag.iri]: moveVertex(drag.start, drag.mode as number, dx, dy) }));
   };
+  /** A drawn rectangle as a zone: in the one room under it, else on the level, spanning the rooms under it. */
+  const drawZone = async (box: Pt[]) => {
+    const b = bounds(box);
+    if (!level || b.w < 0.5 || b.h < 0.5) return;            // a click, not a rectangle
+    const real = drawn.filter((r) => r.kind === "room");
+    const hit = under(box, real.map((r) => shape(r)!)).map((i) => real[i]);
+    const no = rooms.filter((r) => r.kind === "zone").length + 1;
+    const refs = await onOps([
+      { op: "add", parent: hit.length === 1 ? hit[0].iri : level.iri, cls: "rec:Zone", label: t("sp.plan.zoneName", { n: no }), ref: "zone" },
+      { op: "geometry", iri: "$zone", points: box },
+      ...(hit.length > 1 ? [{ op: "span", iri: "$zone", rooms: hit.map((r) => r.iri) } as Op] : []),
+    ]);
+    if (refs && refs.zone) { setSel(refs.zone); setTool("select"); }
+  };
   const up = () => {
     if (!drag) return;
     setDrag(null);
     if (drag.what === "pan") return;
+    if (drag.what === "zone") { drawZone(span(drag.from, drag.to)); return; }
     if (drag.what === "item" || drag.what === "opening") {
       const p = spots[drag.iri];
       if (p && (p[0] !== drag.start[0] || p[1] !== drag.start[1])) {
@@ -192,7 +221,7 @@ export const PlanView: React.FC<{
     if (drag.mode === "move") {
       const dx = next[0][0] - drag.start[0][0], dy = next[0][1] - drag.start[0][1];
       const room = rooms.find((r) => r.iri === drag.iri);
-      const zones = onSite ? zonesOf(drag.iri) : [];
+      const zones = zonesOf(drag.iri);
       for (const z of zones) if (z.plan) ops.push({ op: "geometry", iri: z.iri, points: move(z.plan as Pt[], dx, dy) });
       for (const n of [room, ...zones]) {
         for (const l of n?.located ?? []) if (l.at) ops.push({ op: "place", iri: l.iri, at: [r2(l.at[0] + dx), r2(l.at[1] + dy)] });
@@ -229,8 +258,11 @@ export const PlanView: React.FC<{
   /** Where an unplaced shape goes: a zone inside its drawn area, anything else beside what is drawn. */
   const placeFor = (r: SpaceNode): Pt[] => {
     const m2 = Number(r.fields["dhc:floorAreaM2"]) || undefined;
-    const up = onSite && r.kind === "outdoor" ? parentOf(r.iri) : null;
-    const host = up && up.kind === "outdoor" ? shape(up) : undefined;
+    // a zone over several drawn rooms: around them, for the corners to be moved
+    const over = (r.spans ?? []).map((iri) => rooms.find((x) => x.iri === iri)).map((x) => x && shape(x)).filter(Boolean) as Pt[][];
+    if (over.length) { const b = bounds(over.flat()); return rect(b.x, b.y, b.w, b.h); }
+    const up = r.kind === "outdoor" || r.kind === "zone" ? parentOf(r.iri) : null;
+    const host = up && (up.kind === "outdoor" || up.kind === "room") ? shape(up) : undefined;
     if (host) {
       const b = host.reduce((a, q) => ({ x: Math.min(a.x, q[0]), y: Math.min(a.y, q[1]) }), { x: Infinity, y: Infinity });
       const side = Math.max(1, Math.sqrt(m2 ?? 4));
@@ -238,6 +270,7 @@ export const PlanView: React.FC<{
     }
     return place(drawn.map((x) => shape(x)!), m2 ?? (onSite ? (r.kind === "building" ? 100 : 200) : undefined));
   };
+  const selZone = tool === "select" ? drawn.find((r) => r.iri === sel && r.kind === "zone") : undefined;
   const selOpening = rooms.flatMap((r) => (r.openings ?? []).map((o) => ({ o, r }))).find((x) => x.o.iri === opening);
 
   return (
@@ -251,10 +284,10 @@ export const PlanView: React.FC<{
           </select>
         </label>
         <div className="sp-tools" role="toolbar" aria-label={t("sp.plan.tools")}>
-          {(onSite ? (["select"] as const) : (["select", "door", "window"] as const)).map((k) => (
+          {(onSite ? (["select"] as const) : (["select", "door", "window", "zone"] as const)).map((k) => (
             <button key={k} type="button" className={`ov-btn ${tool === k ? "ov-btn--primary" : "ov-btn--ghost"}`} aria-pressed={tool === k}
               title={t(`sp.plan.tool.${k}`)} onClick={() => setTool(k)}>
-              {k === "select" ? "↖" : k === "door" ? "◜" : "▭"} {t(`sp.plan.${k}`)}
+              {k === "select" ? "↖" : k === "door" ? "◜" : k === "window" ? "▭" : "◌"} {t(`sp.plan.${k}`)}
             </button>
           ))}
         </div>
@@ -268,7 +301,7 @@ export const PlanView: React.FC<{
           </button>
         </div>
       </div>
-      <p className="ov-dim sp-plan__help">{t(onSite ? "sp.plan.helpSite" : tool === "select" ? "sp.plan.help" : "sp.plan.helpOpening")}</p>
+      <p className="ov-dim sp-plan__help">{t(onSite ? "sp.plan.helpSite" : tool === "select" ? "sp.plan.help" : tool === "zone" ? "sp.plan.helpZone" : "sp.plan.helpOpening")}</p>
       <svg ref={svg} className="sp-plan__svg" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} onPointerMove={moving} onPointerUp={up} onPointerLeave={up}
         role="img" aria-label={t("sp.plan.aria", { level: onSite ? t("sp.plan.site") : level?.label ?? "" })}>
         <defs>
@@ -283,10 +316,11 @@ export const PlanView: React.FC<{
           const p = shape(r)!;
           const on = sel === r.iri;
           return (
-            <g key={r.iri} className={`sp-plan__room ${onSite ? `is-${r.kind}` : ""} ${on ? "is-sel" : ""}`}>
-              <polygon points={pts(p)} onPointerDown={(e) => downRoom(e, r, "move")} />
+            <g key={r.iri} className={`sp-plan__room ${onSite || r.kind === "zone" ? `is-${r.kind}` : ""} ${on ? "is-sel" : ""}`}>
+              <polygon points={pts(p)} onPointerDown={(e) => downRoom(e, r, "move")} pointerEvents={r.kind === "zone" && tool !== "select" ? "none" : undefined} />
+              {r.kind === "zone" && <polygon points={pts(p)} className="sp-plan__outline" strokeWidth={stroke * 1.5} strokeDasharray={`${stroke * 6} ${stroke * 4}`} pointerEvents="none" />}
               {onSite && <polygon points={pts(p)} className="sp-plan__outline" strokeWidth={stroke * (r.kind === "building" ? 3 : 1.5)} pointerEvents="none" />}
-              {!onSite && p.map((q, i) => {
+              {!onSite && r.kind !== "zone" && p.map((q, i) => {
                 const n = p[(i + 1) % p.length];
                 return <line key={i} x1={q[0]} y1={q[1]} x2={n[0]} y2={n[1]} className={`sp-plan__wall ${shared[k]?.[i] ? "is-inner" : ""}`}
                   strokeWidth={shared[k]?.[i] ? WALL.inner : WALL.outer} pointerEvents="none" />;
@@ -324,7 +358,9 @@ export const PlanView: React.FC<{
         {/* names, areas and corner handles above the walls */}
         {drawn.map((r) => {
           const p = shape(r)!;
-          const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length;
+          // a room's name keeps clear of the zones over it
+          const over = r.kind === "room" ? drawn.filter((z) => z.kind === "zone" && (z.spans?.includes(r.iri) || r.children.includes(z))) : [];
+          const [cx, cy] = nameSpot(p, over.map((z) => shape(z)!));
           const on = sel === r.iri && tool === "select";
           return (
             <g key={r.iri} className="sp-plan__labels">
@@ -363,6 +399,8 @@ export const PlanView: React.FC<{
             </g>
           );
         }))}
+
+        {drag?.what === "zone" && <polygon points={pts(span(drag.from, drag.to))} className="sp-plan__draft" strokeWidth={stroke * 1.5} strokeDasharray={`${stroke * 6} ${stroke * 4}`} pointerEvents="none" />}
       </svg>
 
       {selOpening && (
@@ -378,6 +416,24 @@ export const PlanView: React.FC<{
           </label>
           <button type="button" className="ov-btn ov-btn--ghost sp-remove" disabled={busy}
             onClick={() => { onOps([{ op: "removeOpening", iri: selOpening.o.iri }]); setOpening(""); }}>{t("sp.remove")}</button>
+        </div>
+      )}
+
+      {selZone && !selOpening && (
+        <div className="sp-plan__opening-form">
+          <strong>◌ {t("sp.plan.zone")}</strong>
+          <label className="sp-field sp-field--row">
+            <span>{t("sp.name")}</span>
+            <input key={selZone.iri + selZone.label} className="ov-input" maxLength={80} defaultValue={selZone.label} disabled={busy}
+              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== selZone.label) onOps([{ op: "rename", iri: selZone.iri, label: v }]); }}
+              onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          </label>
+          <span className="ov-dim">{selZone.spans?.length
+            ? t("sp.plan.over", { rooms: selZone.spans.map((i) => rooms.find((r) => r.iri === i)?.label).filter(Boolean).join(", ") })
+            : t("sp.plan.inRoom", { room: parentOf(selZone.iri)?.label ?? "" })}</span>
+          <button type="button" className="ov-btn ov-btn--ghost sp-remove" disabled={busy || selZone.located.length > 0}
+            title={selZone.located.length ? t("sp.holdsThings", { n: selZone.located.length }) : undefined}
+            onClick={async () => { await onOps([{ op: "remove", iri: selZone.iri }]); setSel(""); }}>{t("sp.remove")}</button>
         </div>
       )}
 

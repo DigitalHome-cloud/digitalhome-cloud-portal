@@ -25,6 +25,7 @@
 .sp-row--building .sp-row__icon { color: var(--ov-cyan); }
 .sp-row--level .sp-row__icon { color: var(--ov-purple); }
 .sp-row--outdoor .sp-row__icon { color: var(--ov-green); }
+.sp-row--zone .sp-row__icon { color: var(--ov-amber); }
 .sp-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-chip { font-size: 0.66rem; padding: 0.05rem 0.4rem; white-space: nowrap; }
 .sp-fact { font-size: 0.74rem; white-space: nowrap; }
@@ -60,8 +61,8 @@
 .sp-plan__grid { stroke: var(--ov-line); }
 .sp-plan__room polygon { fill: rgba(98, 182, 201, 0.08); stroke: none; cursor: move; }
 .sp-plan__room.is-sel polygon { fill: rgba(98, 182, 201, 0.22); }
-.sp-plan__room text { fill: var(--ov-text); font-family: "IBM Plex Sans", sans-serif; }
-.sp-plan__room .sp-plan__m2 { fill: var(--ov-muted); }
+.sp-plan__labels text { fill: var(--ov-text); font-family: "IBM Plex Sans", sans-serif; }
+.sp-plan__labels .sp-plan__m2 { fill: var(--ov-muted); }
 .sp-plan__corner { fill: var(--ov-bg); stroke: var(--ov-cyan); stroke-width: 0.03; cursor: grab; }
 .sp-plan__mid { fill: var(--ov-amber); opacity: 0.6; cursor: copy; }
 .sp-plan__rest { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
@@ -103,3 +104,12 @@
 .sp-plan__room.is-outdoor.is-sel polygon:first-child { fill: rgba(122, 176, 110, 0.28); }
 .sp-plan__room.is-outdoor .sp-plan__outline { stroke: var(--ov-green); stroke-dasharray: 0.6 0.4; }
 .sp-plan__room.is-sel .sp-plan__outline { stroke: var(--ov-cyan); opacity: 1; }
+
+/* zones: a part of a room, or over several rooms, without walls */
+.sp-plan__room.is-zone polygon:first-child { fill: rgba(201, 149, 79, 0.1); }
+.sp-plan__room.is-zone.is-sel polygon:first-child { fill: rgba(201, 149, 79, 0.26); }
+.sp-plan__room.is-zone .sp-plan__outline { stroke: var(--ov-amber); }
+.sp-spans { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; padding: 0.5rem 0.7rem; border: 1px solid var(--ov-line); border-radius: 6px; }
+.sp-spans legend { font-size: 0.78rem; color: var(--ov-muted); padding: 0 0.3rem; }
+.sp-plan.is-zone .sp-plan__room polygon, .sp-plan.is-zone .sp-plan__bg { cursor: crosshair; }
+.sp-plan__draft { fill: rgba(201, 149, 79, 0.18); stroke: var(--ov-amber); }

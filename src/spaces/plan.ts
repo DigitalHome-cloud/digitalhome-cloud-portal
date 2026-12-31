@@ -72,6 +72,46 @@ export function inside(p: Pt, poly: Pt[]): boolean {
   return hit;
 }
 
+/** The rectangle between two corners dragged in any direction, on the grid. */
+export const span = (a: Pt, b: Pt): Pt[] => rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+
+/**
+ * Which outlines a drawn rectangle lies over, by index: those holding at
+ * least a tenth of it, or that it covers by more than half. Brushing a
+ * neighbour's wall does not count.
+ */
+export function under(box: Pt[], polys: Pt[][]): number[] {
+  const N = 20;
+  const share = (of: Pt[], other: Pt[]) => {
+    const b = bounds(of);
+    let all = 0, hit = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const p: Pt = [b.x + ((i + 0.5) * b.w) / N, b.y + ((j + 0.5) * b.h) / N];
+      if (!inside(p, of)) continue;
+      all++;
+      if (inside(p, other)) hit++;
+    }
+    return all ? hit / all : 0;
+  };
+  return polys.map((_, k) => k).filter((k) => share(box, polys[k]) >= 0.1 || share(polys[k], box) > 0.5);
+}
+
+/** Where a room's name goes: its middle, or, with zones over it, the point in it farthest from them and from its walls. */
+export function nameSpot(poly: Pt[], zones: Pt[][]): Pt {
+  const b = bounds(poly);
+  const mid: Pt = [poly.reduce((s, q) => s + q[0], 0) / poly.length, poly.reduce((s, q) => s + q[1], 0) / poly.length];
+  if (!zones.length) return mid;
+  let best = mid, far = 0;
+  const N = 16;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const p: Pt = [b.x + ((i + 0.5) * b.w) / N, b.y + ((j + 0.5) * b.h) / N];
+    if (!inside(p, poly) || zones.some((z) => inside(p, z))) continue;
+    const d = Math.min(...[poly, ...zones].map((o) => nearestEdge(p, o).dist));
+    if (d > far) { far = d; best = p; }
+  }
+  return best;
+}
+
 /** Where an item not yet placed is drawn: a grid inside the room, 0.6 m apart, else the middle. */
 export function spotFor(poly: Pt[], idx: number): Pt {
   const b = bounds(poly);

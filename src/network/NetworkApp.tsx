@@ -18,7 +18,7 @@ import { homeBoards } from "../utils/boards";
 // @ts-ignore
 import { homeSpaces } from "../utils/spaces";
 import { useT } from "../labels/i18n";
-import { flatten, type Tree } from "../spaces/model";
+import { roomsAndZones, type Tree } from "../spaces/model";
 import { Sym } from "../capture/Sym";
 import { fnLabel, symbolOf, type Fn } from "../capture/model";
 import {
@@ -84,7 +84,7 @@ export const NetworkApp: React.FC<{ home: Here | null; smartHomeId: string }> = 
     ]);
     if (b?.types?.functions) setFns(b.types.functions);
     if (b?.devices) setAll(b.devices);
-    if (s?.tree) setRooms(flatten(s.tree as Tree).filter((x) => x.n.kind === "room").map((x) => ({ id: x.n.id, label: x.n.label, floor: x.parent?.kind === "level" ? x.parent.label : "" })));
+    if (s?.tree) setRooms(roomsAndZones(s.tree as Tree));
     return n as Loaded;
   }, [homeId, limit, lang, fns.length]);
 
