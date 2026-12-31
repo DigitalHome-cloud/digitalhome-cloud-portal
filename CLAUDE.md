@@ -81,7 +81,6 @@ Three languages: `en` (default), `de`, `fr`. Translation files live in `src/loca
 ### GraphQL & UI Components
 
 - `src/graphql/` — Generated queries, mutations, subscriptions (regenerate with `npx ampx generate graphql-client-code` from `repos/core`; do not hand-edit)
-- `src/ui-components/` — Auto-generated Amplify form components (do not hand-edit)
 
 Schema lives in `repos/core/amplify/data/resource.ts`. Models:
 - `UserProfile` — `allow.owner()` + admin read-only
