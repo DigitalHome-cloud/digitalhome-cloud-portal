@@ -83,6 +83,7 @@ export function spotFor(poly: Pt[], idx: number): Pt {
 
 /** A short mark for an item from its type: SocketOutlet → SO, Light → L. */
 export function mark(types: string[]): string {
+  if (types.includes("brick:ICT_Rack")) return "▤";
   const name = (types.find((t) => !/^(rdfs?|owl):/.test(t)) ?? "").replace(/^.*[:#/]/, "");
   const caps = name.match(/[A-Z]/g) ?? [];
   return (caps.length >= 2 ? caps.slice(0, 2).join("") : name.slice(0, 2)).toUpperCase() || "•";

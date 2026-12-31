@@ -107,6 +107,14 @@ const IC = {
       <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" />
     </>
   ),
+  network: S(
+    <>
+      <rect x="9" y="3" width="6" height="5" rx="1" />
+      <rect x="3" y="16" width="6" height="5" rx="1" />
+      <rect x="15" y="16" width="6" height="5" rx="1" />
+      <path d="M12 8v4M6 16v-4h12v4" />
+    </>,
+  ),
   bolt: S(<path d="M13 3 5 14h6l-1 7 8-11h-6z" />),
   drop: S(<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.5 6-11z" />),
   wrench: S(<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9l-9.1 9.1a2 2 0 0 1-2.8-2.8l9.1-9.1a4 4 0 0 1-2.1-2.1z" />),
@@ -327,6 +335,14 @@ const OverviewShell = ({
             active={active === "diagram"}
             locked={!isAuthenticated}
             help={h("rail.diagram", "Every board on its own sheet in a D-LAB-5 frame: print it, or download it as SVG or DXF.")}
+          />
+          <NavLink
+            icon={IC.network}
+            label="Network"
+            to="/network"
+            active={active === "network"}
+            locked={!isAuthenticated}
+            help={h("rail.network", "The home's network: addresses, the reservations for the router, the cabinet its devices sit in, beside what the edge last saw.")}
           />
           <NavLink icon={IC.drop} label="Sanitair" soon help={h("rail.sanitair", "Coming: water supply and drainage, designed like the electrical installation.")} />
           <NavLink

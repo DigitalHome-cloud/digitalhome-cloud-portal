@@ -345,18 +345,21 @@ export const PlanView: React.FC<{
         })}
 
         {/* the devices and points, on top so they can always be grabbed */}
-        {drawn.map((r) => r.located.map((l, i) => {
+        {drawn.map((r) => r.located.filter((l) => !l.on || !r.located.some((c) => c.iri === l.on)).map((l, i) => {
           const { at: q, placed } = spotOf(l, r, i);
           const rad = Math.max(0.16, stroke * 5);
+          // a cabinet carries what is mounted on it (ADR 0032): their names, and how many
+          const on = r.located.filter((x) => x.on === l.iri);
           return (
             <g key={l.iri} className={`sp-plan__item ${placed ? "" : "is-loose"} ${hover === l.iri ? "is-hover" : ""}`}
               onPointerDown={(e) => downItem(e, l, r, q)} onPointerEnter={() => setHover(l.iri)} onPointerLeave={() => setHover("")}>
               <circle cx={q[0]} cy={q[1]} r={rad} strokeWidth={stroke} />
               <text x={q[0]} y={q[1] + rad * 0.35} fontSize={rad} textAnchor="middle" pointerEvents="none">{mark(l.types)}</text>
+              {on.length > 0 && <text x={q[0] + rad} y={q[1] - rad * 0.7} fontSize={rad * 0.7} pointerEvents="none" className="sp-plan__count">{on.length}</text>}
               {hover === l.iri && (
                 <text x={q[0]} y={q[1] - rad * 1.4} fontSize={stroke * 9} textAnchor="middle" pointerEvents="none" className="sp-plan__itemname">{l.label || l.id}</text>
               )}
-              <title>{`${l.label || l.id} · ${l.types[0] ?? ""}${placed ? "" : ` · ${t("sp.plan.notPlaced")}`}`}</title>
+              <title>{`${l.label || l.id} · ${l.types[0] ?? ""}${on.length ? ` · ${on.map((x) => x.label || x.id).join(", ")}` : ""}${placed ? "" : ` · ${t("sp.plan.notPlaced")}`}`}</title>
             </g>
           );
         }))}

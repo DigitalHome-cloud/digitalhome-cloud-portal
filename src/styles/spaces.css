@@ -72,6 +72,7 @@
 .sp-plan__item.is-hover circle { fill: rgba(201, 149, 79, 0.25); }
 .sp-plan__item text { fill: var(--ov-amber); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
 .sp-plan__item .sp-plan__itemname { fill: var(--ov-text); font-family: "IBM Plex Sans", sans-serif; font-weight: 400; }
+.sp-plan__item .sp-plan__count { fill: var(--ov-cyan); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
 
 .sp-tools { display: flex; align-items: center; gap: 0.25rem; }
 .sp-zoom { font: 0.75rem "IBM Plex Mono", monospace; min-width: 3.2rem; text-align: center; }

@@ -10,7 +10,7 @@ export interface Labels { en: string; de: string; fr: string }
 export interface Field { iri: string; type: "string" | "boolean" | "integer" | "decimal" | "json"; label: Labels; plan?: true }
 export interface SpaceClass { kind: Kind; label: Labels; group?: string; fields: Field[] }
 export interface Rules { under: Record<Kind, Kind[]>; classes: Record<string, SpaceClass> }
-export interface Located { iri: string; id: string; label: string; types: string[]; at?: [number, number] }
+export interface Located { iri: string; id: string; label: string; types: string[]; at?: [number, number]; /** The cabinet it is mounted on: drawn with it. */ on?: string }
 export interface Opening { iri: string; id: string; cls: string; kind: "door" | "window"; label: string; at?: [number, number]; width?: number }
 export interface SpaceNode {
   iri: string; id: string; cls: string; kind: Kind; label: string;

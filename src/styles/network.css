@@ -1,0 +1,78 @@
+/* The network designer (/network): settings, the devices beside the scan, the topology, the cabinet, the reservation list. */
+.nw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; align-items: start; }
+.nw-panel { background: var(--ov-panel); border: 1px solid var(--ov-line); border-radius: 10px; padding: 12px; min-width: 0; }
+.nw-wide { grid-column: 1 / -1; }
+.nw-h { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+.nw-small { font-size: 12px; }
+.nw-mono { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+.nw-head-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+.nw-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.nw-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ov-muted); }
+.nw-form .ov-input { min-width: 0; }
+.nw-add { margin-top: 10px; }
+.nw-findings { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.nw-f { font-size: 13px; padding: 4px 8px; border-left: 3px solid var(--ov-line-2); }
+.nw-f--error { border-color: #e07070; }
+.nw-f--warning { border-color: var(--ov-amber); }
+.nw-f--info { border-color: var(--ov-cyan); color: var(--ov-muted); }
+.nw-suggest { margin-top: 10px; border-top: 1px solid var(--ov-line); padding-top: 8px; }
+.nw-suggest ul { margin: 4px 0 8px; padding-left: 18px; }
+
+.nw-table-wrap { overflow-x: auto; }
+.nw-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nw-table th { text-align: left; font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ov-muted); padding: 4px 6px; border-bottom: 1px solid var(--ov-line); white-space: nowrap; }
+.nw-table td { padding: 5px 6px; border-bottom: 1px solid var(--ov-line); vertical-align: middle; }
+.nw-table tr.is-error td:first-child { box-shadow: inset 3px 0 0 #e07070; }
+.nw-table .ov-input, .nw-table .inv-select { width: 100%; min-width: 90px; font-size: 12px; }
+.nw-editing td { background: rgba(98, 182, 201, 0.06); }
+.nw-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.nw-dev { display: inline-flex; align-items: center; gap: 6px; }
+.nw-sym { width: 18px; height: 18px; flex: none; color: var(--ov-cyan); }
+.nw-tag { margin-left: 6px; font: 500 10px "IBM Plex Mono", monospace; text-transform: uppercase; color: var(--ov-cyan); }
+.nw-tag--plan { color: var(--ov-amber); }
+.nw-st { font-size: 12px; white-space: nowrap; }
+.nw-st--ok { color: var(--ov-green); }
+.nw-st--notSeen { color: var(--ov-muted); }
+.nw-st--otherIp { color: var(--ov-amber); }
+.nw-st--newMac { color: var(--ov-cyan); }
+.nw-missing { color: var(--ov-amber); font-size: 12px; }
+.is-bad { border-color: #e07070 !important; }
+
+.nw-unknown { display: grid; grid-template-columns: 120px 150px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--ov-line); font-size: 13px; }
+.nw-unknown-form { grid-column: 1 / -1; }
+
+.nw-tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px dashed var(--ov-line-2); }
+.nw-tree > ul { padding-left: 0; border-left: 0; }
+.nw-tree li { margin: 4px 0; }
+.nw-node { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.nw-link { font: 500 10px "IBM Plex Mono", monospace; padding: 0 5px; border-radius: 8px; background: rgba(98, 182, 201, 0.14); color: var(--ov-cyan); }
+.nw-link--powerline { background: rgba(201, 149, 79, 0.16); color: var(--ov-amber); }
+.nw-link--wifi-2\.4, .nw-link--wifi-5, .nw-link--wifi-6 { background: rgba(138, 143, 214, 0.16); color: var(--ov-purple); }
+
+.nw-cabinets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
+.nw-cab { border: 1px solid var(--ov-line-2); border-radius: 8px; padding: 8px; background: var(--ov-bg); display: flex; flex-direction: column; gap: 6px; }
+.nw-cab--new { min-height: 80px; justify-content: center; align-items: center; border-style: dashed; color: var(--ov-muted); cursor: pointer; }
+.nw-slots { display: flex; flex-direction: column; gap: 2px; }
+.nw-cab--rack .nw-slots { border-left: 4px solid var(--ov-line-2); border-right: 4px solid var(--ov-line-2); padding: 2px; }
+.nw-cab--shelf .nw-slot { border-bottom: 3px solid var(--ov-line-2); min-height: 40px; }
+.nw-slot { display: flex; gap: 8px; align-items: center; padding: 3px 6px; border: 1px solid var(--ov-line); border-radius: 4px; }
+.nw-slot.is-ok { border-color: var(--ov-cyan); cursor: pointer; background: rgba(98, 182, 201, 0.08); }
+.nw-slot.is-no { opacity: 0.5; cursor: not-allowed; }
+.nw-pos { font: 500 10px "IBM Plex Mono", monospace; color: var(--ov-muted); width: 52px; flex: none; }
+.nw-slot-body { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.nw-mounted { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: rgba(98, 182, 201, 0.14); }
+.nw-unmounted { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.nw-unmounted .cc-sub { width: 100%; }
+.nw-chip { width: auto; cursor: pointer; }
+
+.nw-res td, .nw-res th { font-size: 13px; }
+
+/* Printing /network prints the reservation list only (Gatsby's CSS is global: scoped to a page that has one). */
+@media print {
+  body:has(.nw-print) * { visibility: hidden; }
+  body:has(.nw-print) .nw-print, body:has(.nw-print) .nw-print * { visibility: visible; }
+  body:has(.nw-print) .nw-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; background: #fff; color: #000; }
+  .nw-print .nw-noprint { display: none !important; }
+  .nw-print .ov-dim, .nw-print small { color: #333; }
+  .nw-res td, .nw-res th { color: #000; border-color: #999; }
+}
