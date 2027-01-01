@@ -9,12 +9,14 @@
 import * as React from "react";
 import { Link } from "gatsby";
 import { configurations } from "../utils/homeConfig";
-import { changeHomeSpaces, homeSpaces } from "../utils/spaces";
+import { changeHomeSpaces, homeSpaces, importHomeCadastre } from "../utils/spaces";
 import { useT } from "../labels/i18n";
 import {
   fieldValue, find, flatten, guideLevels, guideOps, isOutbuilding, long, nameOf, classOf, offered, roomTypes, short, siblings, targets,
   type Guide, type Op, type Rules, type SpaceNode, type Tree,
 } from "./model";
+import { CadastrePanel } from "./CadastrePanel";
+import { hasCadastre } from "./cadastre";
 import { PlanView } from "./PlanView";
 
 interface Here { homeId: string; orgId: string; role?: string }
@@ -32,7 +34,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
   const [source, setSource] = React.useState("");
   const [data, setData] = React.useState<Loaded | null>(null);
   const [sel, setSel] = React.useState("");
-  const [tab, setTab] = React.useState<"outline" | "plan">("outline");
+  const [tab, setTab] = React.useState<"outline" | "plan" | "cadastre">("outline");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [problems, setProblems] = React.useState<string[]>([]);
@@ -80,13 +82,12 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
   const noHouse = !!data && !all.some((x) => x.n.kind === "building") && !sources?.some((x) => x.option);
 
   /** Send ops: into the open option, or into a new one made from the live configuration. */
-  const apply = async (ops: Op[], label?: string): Promise<Record<string, string> | null> => {
-    if (!data || !ops.length) return null;
+  const apply = (ops: Op[], label?: string) => (ops.length ? save(label, (into) => changeHomeSpaces(homeId, { ...into, ops })) : Promise.resolve(null));
+  const save = async (label: string | undefined, send: (into: object) => Promise<any>): Promise<Record<string, string> | null> => {
+    if (!data) return null;
     setBusy(true); setError(""); setProblems([]);
     try {
-      const r = await changeHomeSpaces(homeId, editable
-        ? { option: data.id, baseVersion: Number(data.version), ops }
-        : { ops, label: label ?? t("sp.newOption") });
+      const r = await send(editable ? { option: data.id, baseVersion: Number(data.version) } : { label: label ?? t("sp.newOption") });
       if (r.status === "ok") {
         if (!editable) await loadSources(r.option || undefined);   // the new option (or the first version) is now the one shown
         if (r.option) {
@@ -120,7 +121,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
           </label>
         )}
         <div className="sp-tabs" role="tablist">
-          {(["outline", "plan"] as const).map((k) => (
+          {(["outline", "plan", ...(hasCadastre(smartHomeId) && !noHouse ? ["cadastre" as const] : [])] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={`ov-btn ${tab === k ? "ov-btn--primary" : "ov-btn--ghost"}`} onClick={() => setTab(k)}>
               {t(`sp.tab.${k}`)}
             </button>
@@ -161,8 +162,17 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
       )}
 
       {data && !noHouse && tab === "plan" && (
-        <PlanView all={all} t={t} busy={busy} sel={sel} setSel={setSel}
+        <PlanView all={all} parcels={tree?.parcels} t={t} busy={busy} sel={sel} setSel={setSel}
           onOps={(ops) => apply(ops)} />
+      )}
+
+      {data && tree && !noHouse && tab === "cadastre" && hasCadastre(smartHomeId) && (
+        <CadastrePanel key={homeId} homeId={homeId} version={data.id} tree={tree} buildings={all.filter((x) => x.n.kind === "building").map((x) => x.n)}
+          rules={rules} lang={lang} t={t} busy={busy}
+          onTake={async (pick) => {
+            const done = await save(t("sp.newOption"), (into) => importHomeCadastre(homeId, { ...into, pick }));
+            if (done && tree.site) { setSel(tree.site.iri); setTab("plan"); }      // the site plan shows them
+          }} />
       )}
     </div>
   );

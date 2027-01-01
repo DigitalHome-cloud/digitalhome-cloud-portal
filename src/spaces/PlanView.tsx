@@ -21,13 +21,14 @@
  * - The site: the buildings and outdoor areas on the home's plot, as outlines
  *   (no walls, doors or windows), on a 5 m grid. An outdoor area's zones (a
  *   permaculture garden's beds, a pool area's pool) are drawn over it and
- *   move with it.
+ *   move with it. Under them lie the plot's parcels from the official
+ *   cadastre (ADR 0035): shown and taken off here, never dragged.
  */
 import * as React from "react";
 import {
   WALL, area, bounds, dropVertex, inside, mark, move, moveVertex, nameSpot, nearestEdge, openingOn, place, sharedEdges, spotFor, splitEdge, rect, span, swing, under, view, type Pt,
 } from "./plan";
-import type { Located, Op, Opening, SpaceNode, flatten } from "./model";
+import type { Located, Op, Opening, Parcel, SpaceNode, flatten } from "./model";
 
 type TFn = (key: string, vars?: Record<string, unknown>) => string;
 type Tool = "select" | "door" | "window" | "zone";
@@ -49,15 +50,15 @@ const roomsOf = (level?: SpaceNode): SpaceNode[] => {
 };
 
 export const PlanView: React.FC<{
-  all: ReturnType<typeof flatten>; t: TFn; busy: boolean; sel: string; setSel: (iri: string) => void;
+  all: ReturnType<typeof flatten>; parcels?: Parcel[]; t: TFn; busy: boolean; sel: string; setSel: (iri: string) => void;
   onOps: (ops: Op[]) => Promise<Record<string, string> | null>;
-}> = ({ all, t, busy, sel, setSel, onOps }) => {
+}> = ({ all, parcels, t, busy, sel, setSel, onOps }) => {
   const levels = all.filter((x) => x.n.kind === "level").map((x) => x.n);
   const site = all.find((x) => x.n.kind === "site")?.n;
   // the site's shapes: its buildings and outdoor areas, an area's zones after it (drawn over it)
   const onPlot = all.filter((x) => x.n.kind === "building" || x.n.kind === "outdoor").sort((a, b) => a.depth - b.depth);
   const selLevel = levels.find((l) => l.iri === sel || l.children.some((c) => c.iri === sel || c.children.some((z) => z.iri === sel)));
-  const selOnPlot = onPlot.some((x) => x.n.iri === sel) && !selLevel;
+  const selOnPlot = (onPlot.some((x) => x.n.iri === sel) || (site && site.iri === sel && Boolean(parcels?.length))) && !selLevel;
   const [levelIri, setLevelIri] = React.useState(selOnPlot || !levels.length ? SITE : selLevel?.iri ?? levels[0]?.iri ?? "");
   const onSite = levelIri === SITE && Boolean(site);
   const level = onSite ? undefined : levels.find((l) => l.iri === levelIri) ?? levels[0];
@@ -94,7 +95,8 @@ export const PlanView: React.FC<{
 
   const shape = (n: SpaceNode): Pt[] | undefined => draft[n.iri] ?? (n.plan as Pt[] | undefined);
   const drawn = rooms.filter((r) => shape(r));
-  const base = React.useMemo(() => view(rooms.map((r) => (r.plan as Pt[] | undefined)).filter(Boolean) as Pt[][]), [rooms]);
+  const plots = React.useMemo(() => (onSite ? parcels ?? [] : []), [onSite, parcels]);
+  const base = React.useMemo(() => view([...rooms.map((r) => (r.plan as Pt[] | undefined)).filter(Boolean) as Pt[][], ...plots.flatMap((p) => p.outlines)]), [rooms, plots]);
   const c: Pt = centre ?? [base.x + base.w / 2, base.y + base.h / 2];
   const box = { w: base.w / zoom, h: base.h / zoom, x: c[0] - base.w / zoom / 2, y: c[1] - base.h / zoom / 2 };
   const stroke = Math.max(box.w, box.h) / 300;
@@ -311,6 +313,13 @@ export const PlanView: React.FC<{
         </defs>
         <rect x={box.x - box.w} y={box.y - box.h} width={box.w * 3} height={box.h * 3} fill="url(#sp-grid)" className="sp-plan__bg" onPointerDown={downBackground} />
 
+        {/* the plot's parcels, under everything */}
+        {plots.map((p) => (
+          <g key={p.iri} className="sp-plan__parcel" pointerEvents="none">
+            {p.outlines.map((o, i) => <polygon key={i} points={pts(o)} strokeWidth={stroke * 1.5} strokeDasharray={`${stroke * 9} ${stroke * 3} ${stroke * 2} ${stroke * 3}`} />)}
+          </g>
+        ))}
+
         {/* the rooms: fill, then their walls */}
         {drawn.map((r, k) => {
           const p = shape(r)!;
@@ -434,6 +443,16 @@ export const PlanView: React.FC<{
           <button type="button" className="ov-btn ov-btn--ghost sp-remove" disabled={busy || selZone.located.length > 0}
             title={selZone.located.length ? t("sp.holdsThings", { n: selZone.located.length }) : undefined}
             onClick={async () => { await onOps([{ op: "remove", iri: selZone.iri }]); setSel(""); }}>{t("sp.remove")}</button>
+        </div>
+      )}
+
+      {plots.length > 0 && (
+        <div className="sp-plan__rest">
+          <span className="ov-dim">{t("sp.cad.onPlan")}</span>
+          {plots.map((p) => (
+            <button key={p.iri} type="button" className="ov-chip" disabled={busy} title={t("sp.cad.takeOff", { name: p.label, on: p.on ?? "" })}
+              onClick={() => onOps([{ op: "removeParcel", iri: p.iri }])}>{p.label}{p.m2 ? ` · ${p.m2} m²` : ""} ×</button>
+          ))}
         </div>
       )}
 
