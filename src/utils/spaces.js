@@ -35,7 +35,7 @@ const TAKE = /* GraphQL */ `
   }
 `;
 
-/** The official cadastre around the home, or around { address, parcel, radius } (ADR 0035, France). */
+/** The official cadastre around the home, or around { address, parcel, at: [lon, lat], radius } (ADR 0035, France). */
 export const homeCadastre = async (homeId, id, query) =>
   unwrap((await call(CADASTRE, { homeId, id, query: JSON.stringify(query) })).homeCadastre);
 

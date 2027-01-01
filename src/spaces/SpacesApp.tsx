@@ -167,7 +167,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
       )}
 
       {data && tree && !noHouse && tab === "cadastre" && hasCadastre(smartHomeId) && (
-        <CadastrePanel homeId={homeId} version={data.id} tree={tree} buildings={all.filter((x) => x.n.kind === "building").map((x) => x.n)}
+        <CadastrePanel key={homeId} homeId={homeId} version={data.id} tree={tree} buildings={all.filter((x) => x.n.kind === "building").map((x) => x.n)}
           rules={rules} lang={lang} t={t} busy={busy}
           onTake={async (pick) => {
             const done = await save(t("sp.newOption"), (into) => importHomeCadastre(homeId, { ...into, pick }));

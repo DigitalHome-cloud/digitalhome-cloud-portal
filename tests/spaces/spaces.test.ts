@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldValue, flatten, guideLevels, guideOps, isOutbuilding, offered, roomTypes, roomsAndZones, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
-import { NEW, hasCadastre, onParcels, pickOf, targetsFor } from "../../src/spaces/cadastre.ts";
+import { NEW, hasCadastre, onMap, onParcels, photoOf, pickOf, pointAt, remember, targetsFor } from "../../src/spaces/cadastre.ts";
 import { area, dropVertex, inside, mark, move, moveVertex, nameSpot, nearestEdge, openingOn, place, rect, sharedEdges, spotFor, span, splitEdge, swing, under } from "../../src/spaces/plan.ts";
 
 const D = "https://digitalhome.cloud/ontology#", R = "https://w3id.org/rec#";
@@ -168,10 +168,22 @@ test("a room's name keeps clear of its zones", () => {
   assert.deepEqual(nameSpot(room, [room]), [5, 4]);
 });
 
+test("the cadastre's map: moves in metres, lies over the photo, and remembers what was chosen", () => {
+  const c = { lon: -5, lat: 46 };
+  const [lon, lat] = pointAt(c, [100, 50]);
+  assert.ok(lon > c.lon && lat < c.lat);                       // east and south
+  assert.deepEqual(onMap(c, { lon, lat }).map((v) => Math.round(v * 100) / 100), [100, 50]);
+  const box = new URL(photoOf(c, 80)).searchParams.get("BBOX")!.split(",").map(Number);
+  assert.ok(box[0] < c.lon && box[1] < c.lat && box[2] > c.lon && box[3] > c.lat);
+  const p = (ref: string, m2: number) => ({ ref, name: ref, commune: "", m2, outlines: [] }), b = (id: string, m2: number) => ({ id, m2, outline: [] });
+  const k = remember({ parcels: [p("a", 1), p("b", 2)], buildings: [b("x", 5)] }, { parcels: [p("b", 3)], buildings: [b("y", 9)] });
+  assert.deepEqual([k.parcels.map((x) => [x.ref, x.m2]), k.buildings.map((x) => x.id)], [[["a", 1], ["b", 3]], ["y", "x"]]);
+});
+
 test("the cadastre: for France only, outlines on the chosen parcels, each to one building", () => {
   assert.deepEqual(["FR-00000-ABC1-01", "BE-0000-ABC1-01", "FR-DEMO", ""].map(hasCadastre), [true, false, true, false]);
   const b = (id: string, m2: number, parcel: string, light = false) => ({ id, m2, parcel, light, outline: [] as Array<[number, number]> });
-  const f = { place: { label: "", score: 1 }, radius: 75, credit: "", cut: false, parcels: [], buildings: [b("batiment.3", 200, "other"), b("batiment.4", 120, "mine", true), b("batiment.1", 96, "mine"), b("batiment.2", 12, "mine")] };
+  const f = { place: { label: "", score: 1, lon: 0, lat: 0 }, radius: 75, credit: "", cut: false, parcels: [], buildings: [b("batiment.3", 200, "other"), b("batiment.4", 120, "mine", true), b("batiment.1", 96, "mine"), b("batiment.2", 12, "mine")] };
   const list = onParcels(f, ["mine"]);
   assert.deepEqual(list.map((x) => x.id), ["batiment.4", "batiment.1", "batiment.2"]);
   const house = flatten(TREE).find((x) => x.n.iri === "b")!.n;
