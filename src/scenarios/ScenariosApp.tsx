@@ -182,7 +182,7 @@ const StartForm: React.FC<{ homeId: string; busy: boolean; onCreate: (a: Record<
             <label className="sp-field"><span>{t("sc.room")}</span>
               <select className="inv-select" value={room} onChange={(e) => setRoom(e.target.value)}>
                 <option value="">{t("sc.roomLater")}</option>
-                {s.rooms.map((k) => <option key={k.id} value={k.id}>{k.within ? `${k.within} · ${k.label}` : k.label}</option>)}
+                {s.rooms.map((k) => <option key={k.id} value={k.id}>{[k.code, k.within ? `${k.within} · ${k.label}` : k.label].filter(Boolean).join(" ")}</option>)}
               </select>
             </label>
           </div>

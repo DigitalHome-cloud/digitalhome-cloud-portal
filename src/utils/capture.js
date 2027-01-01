@@ -24,6 +24,8 @@ export const walks = (homeId) => read(homeId, "links");
 export const walk = (homeId, id) => read(homeId, "draft", { id });
 /** { sha256, name, thumb: { mimeType, data } | null } */
 export const walkThumb = (homeId, sha256) => read(homeId, "photo", { sha256, size: "thumb" });
+/** A 5-minute link to a photo or video itself. */
+export const walkFile = async (homeId, sha256) => (await read(homeId, "photo", { sha256, size: "full" })).url;
 /** { walk, key, url }: the key is never shown again. source: an open option, "live", or none (the newest open option, else live). stage: observe, design, build or run. */
 export const createWalk = (homeId, { label, hours, source, stage } = {}) =>
   change(homeId, "createLink", { ...(label ? { label } : {}), ...(hours ? { hours } : {}), ...(source ? { source } : {}), ...(stage ? { stage } : {}) });

@@ -13,7 +13,7 @@ import { startWith } from "../utils/sources";
 import { changeHomeSpaces, homeSpaces, importHomeCadastre } from "../utils/spaces";
 import { useT } from "../labels/i18n";
 import {
-  fieldValue, find, flatten, guideLevels, guideOps, isOutbuilding, long, nameOf, classOf, offered, roomTypes, short, siblings, targets,
+  fieldValue, find, flatten, guideLevels, guideOps, isOutbuilding, long, nameOf, numbered, classOf, offered, roomTypes, short, siblings, targets,
   type Guide, type Op, type Rules, type SpaceNode, type Tree,
 } from "./model";
 import { CadastrePanel } from "./CadastrePanel";
@@ -222,6 +222,7 @@ const Outline: React.FC<{
             <div role="treeitem" aria-selected={sel === n.iri} className={`sp-row sp-row--${n.kind} ${sel === n.iri ? "is-sel" : ""}`} style={{ paddingLeft: `${0.6 + depth * 1.2}rem` }}>
               <button type="button" className="sp-row__main" onClick={() => setSel(n.iri)}>
                 <span className="sp-row__icon" aria-hidden>{ICON[n.kind]}</span>
+                {n.code && <span className="sp-code">{n.code}</span>}
                 <span className="sp-row__name">{n.label || nameOf(rules, n.cls, lang)}</span>
                 <span className="ov-chip sp-chip" title={n.cls}>{nameOf(rules, n.cls, lang)}</span>
                 {lvl !== undefined && <span className="ov-dim sp-fact">{t("sp.levelNo", { n: lvl })}</span>}
@@ -265,13 +266,22 @@ const SpaceForm: React.FC<{
 
   return (
     <aside className="sp-form">
-      <h3>{ICON[n.kind]} {n.label || nameOf(rules, n.cls, lang)}</h3>
+      <h3>{ICON[n.kind]} {numbered(n.code, n.label || nameOf(rules, n.cls, lang))}</h3>
       <label className="sp-field">
         <span>{t("sp.name")}</span>
         <input className="ov-input" value={label} maxLength={80} disabled={busy} onChange={(e) => setLabel(e.target.value)}
           onBlur={() => label.trim() && label.trim() !== n.label && onOps([{ op: "rename", iri: n.iri, label: label.trim() }])}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
       </label>
+      {n.code ? (
+        <label className="sp-field">
+          <span>{t("sp.code")}</span>
+          <input key={n.code} className="ov-input" defaultValue={n.code} maxLength={8} disabled={busy}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== n.code) void onOps([{ op: "number", iri: n.iri, code: v }]); else e.target.value = n.code!; }}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          <span className="ov-dim">{t("sp.codeHow")}</span>
+        </label>
+      ) : ["room", "zone"].includes(n.kind) && <p className="ov-dim sp-note">{t("sp.noCode")}</p>}
       <label className="sp-field">
         <span>{t("sp.type")}</span>
         <select className="inv-select" value={n.cls} disabled={busy} onChange={(e) => onOps([{ op: "retype", iri: n.iri, cls: e.target.value }])}>

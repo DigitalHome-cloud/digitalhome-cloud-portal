@@ -335,12 +335,17 @@ const OverviewLoop = () => {
           title={t("overview.observe.title", { defaultValue: "Observe" })}
           desc={t("overview.observe.desc", {
             defaultValue:
-              "Listen to your unique environment. Map the natural surroundings, the local climate, and the layout or physical structure of your existing building.",
+              "The as-is: record what is there, space by space, and keep your digital twin true to the house.",
           })}
           cta={
-            <Cta accent="observe" to="/operator">
-              {t("overview.observe.cta", { defaultValue: "Start Observing" })}
-            </Cta>
+            <>
+              <Cta accent="observe" to="/operator">
+                {t("overview.observe.cta", { defaultValue: "Start Observing" })}
+              </Cta>
+              <Link className="ov-card-btn ov-card-walk" to="/spaces/">
+                {t("overview.observe.spaces", { defaultValue: "Spaces" })}
+              </Link>
+            </>
           }
         />
         <Stage
@@ -351,7 +356,7 @@ const OverviewLoop = () => {
           title={t("overview.design.title", { defaultValue: "Design" })}
           desc={t("overview.design.desc", {
             defaultValue:
-              "Architect your efficiency blueprint. Balance RE2020 energy optimization targets with high standards for structural safety and human comfort.",
+              "The to-be: note what you would like to improve, and compare scenarios and options before anything is built.",
           })}
           cta={
             <>

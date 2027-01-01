@@ -7,25 +7,28 @@
  * on each; a registered device or a new one, with a barcode, photos and
  * notes. Every entry is saved when it is made; "Finished" hands the walk in,
  * and it waits in the home's inbox for claude.ai to make the baseline.
- * An observe walk also takes a room's measurements. A design walk asks for
- * wishes instead: room → add, change, move or remove → in the person's words.
+ * Each step but design also takes the space itself: photos, a short video, its
+ * measurements. A design walk asks for wishes instead: room → add, change, move or remove → in the person's words.
  */
 import * as React from "react";
 import { CameraScanner } from "@dlab5/inventory/react";
 import { useT } from "../labels/i18n";
 import { Sym } from "./Sym";
-import { CaptureError, hello, removeEntry, saveEntry, submit, uploadPhoto } from "./api";
+import { CaptureError, hello, isVideo, removeEntry, saveEntry, submit, upload } from "./api";
 import {
   ROOM_KINDS, SIDES, WANTS, byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, formOf, isLeaf, metres, missing, otherCode, roomGroups, roomKey,
-  suggestedName, symbolOf, titleOf, trail, type EntryRoom, type Form, type Hello, type Kind,
+  suggestedName, symbolOf, titleOf, trail, roomName, type EntryRoom, type Form, type Hello, type Kind,
 } from "./model";
 
-type Step = "home" | "room" | "newRoom" | "function" | "device" | "measure" | "wish";
+const MAX_VIDEOS = 3;
+
+type Step = "home" | "room" | "newRoom" | "function" | "device" | "space" | "wish";
 
 const why = (t: (k: string, v?: Record<string, unknown>) => string, e: unknown) => {
   if (e instanceof CaptureError) {
     if (e.message === "offline") return t("cap.offline");
     if (e.message === "no-endpoint") return t("cap.noEndpoint");
+    if (e.message === "video-too-large") return t("cap.videoTooLarge");
     if (e.message === "too-large") return t("cap.tooLarge");
     return e.message;
   }
@@ -46,6 +49,8 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
   const [newFloor, setNewFloor] = React.useState(false);
   const [scanning, setScanning] = React.useState(false);
   const [uploading, setUploading] = React.useState(0);
+  /** How much of a video is through, in percent. */
+  const [part, setPart] = React.useState<number | null>(null);
   const [previews, setPreviews] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false);
   const [confirmEnd, setConfirmEnd] = React.useState(false);
@@ -71,12 +76,13 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
   const handedIn = data.link.status !== "open";
   const groups = roomGroups(data.rooms, data.levels, data.entries, t("cap.noFloor"));
   const design = data.link.stage === "design";
-  const observe = !data.link.stage || data.link.stage === "observe";
+  const nameOf = (r: EntryRoom) => roomName(r, data.rooms);
+  const ofSpace = (e: { kind?: string }) => e.kind === "space" || e.kind === "measure";
   /** The step after the room: the details once something is chosen. */
   const after = (f: Form): Step => (f.kind ?? (f.functions.length ? "device" : "function"));
   const start = (room: EntryRoom | null = null, kind: Kind | undefined = design ? "wish" : undefined) => {
-    // a room is measured once: its entry is opened again
-    const was = kind === "measure" && room ? data.entries.find((e) => e.kind === "measure" && roomKey(e.room) === roomKey(room)) : undefined;
+    // a space is recorded once: its entry is opened again
+    const was = kind === "space" && room ? data.entries.find((e) => ofSpace(e) && roomKey(e.room) === roomKey(room)) : undefined;
     const f = was ? formOf(was) : emptyForm(room, kind);
     setForm(f); setPath(""); setOther(null); setError("");
     setStep(room ? after(f) : "room");
@@ -117,18 +123,23 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
       setBusy(false);
     }
   };
-  const photos = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const list = [...files].slice(0, Math.max(0, 10 - form.photos.length));
+  const photos = async (files: File[]) => {
+    if (!files.length) return;
+    let p = form.photos.length, v = form.videos.length;
+    const list = files.filter((f) => (isVideo(f) ? ++v <= MAX_VIDEOS : ++p <= 10));
+    if (list.length < files.length) setNote(t("cap.enough", { photos: 10, videos: MAX_VIDEOS }));
     setUploading((n) => n + list.length); setError("");
     for (const file of list) {
       try {
-        const sha = await uploadPhoto(token, file);
-        setPreviews((p) => ({ ...p, [sha]: URL.createObjectURL(file) }));
-        setForm((f) => ({ ...f, photos: f.photos.includes(sha) ? f.photos : [...f.photos, sha] }));
+        const { sha, video, small } = await upload(token, file, isVideo(file) ? (x) => setPart(Math.round(x * 100)) : undefined);
+        const shown = video ? small : file;
+        if (shown) setPreviews((x) => ({ ...x, [sha]: URL.createObjectURL(shown) }));
+        const k = video ? "videos" : "photos";
+        setForm((f) => ({ ...f, [k]: f[k].includes(sha) ? f[k] : [...f[k], sha] }));
       } catch (e) {
         setError(why(t, e));
       } finally {
+        setPart(null);
         setUploading((n) => n - 1);
       }
     }
@@ -153,7 +164,7 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
     </header>
   );
   const back = (to: Step) => <button type="button" className="cap-back" onClick={() => setStep(to)}>‹ {t("cap.back")}</button>;
-  const roomLine = form.room ? <p className="idc-room">{form.room.label}</p> : null;
+  const roomLine = form.room ? <p className="idc-room">{nameOf(form.room)}</p> : null;
 
   // ── the walk so far ──
   if (step === "home") {
@@ -181,10 +192,10 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
           {rooms.map((g) => (
             <section key={g.key} className="idc-box">
               <div className="cap-roomhead">
-                <h2 className="cap-h2">{g.room.label}{!g.room.iri && <small className="cap-new"> {t("cap.new")}</small>}</h2>
+                <h2 className="cap-h2">{nameOf(g.room)}{!g.room.iri && <small className="cap-new"> {t("cap.new")}</small>}</h2>
                 {!handedIn && (
                   <span className="cap-row">
-                    {observe && !g.entries.some((e) => e.kind === "measure") && <button type="button" className="cap-link" onClick={() => start(g.room, "measure")}>📏 {t("cap.measure")}</button>}
+                    {!design && !g.entries.some(ofSpace) && <button type="button" className="cap-link" onClick={() => start(g.room, "space")}>+ {t("cap.space")}</button>}
                     <button type="button" className="cap-link" onClick={() => start(g.room)}>+ {t("cap.another")}</button>
                   </span>
                 )}
@@ -192,15 +203,17 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
               <ul className="cap-list">
                 {g.entries.map((e) => (
                   <li key={e.id}>
-                    <button type="button" className="cap-entry" disabled={handedIn} onClick={() => { setForm(formOf(e)); setError(""); setStep(e.kind ?? "device"); }}>
+                    <button type="button" className="cap-entry" disabled={handedIn} onClick={() => { const f = formOf(e); setForm(f); setError(""); setStep(f.kind ?? "device"); }}>
                       {!e.kind && <Sym id={symbolOf(fns, e.functions[0]?.split("/other:")[0] ?? "")} />}
                       <span>
                         <strong>{titleOf(e, t)}</strong>
                         <small>{e.functions.map((c) => fnLabel(fns, c, lang, t("cap.other"))).join(" · ")}</small>
-                        {e.kind && e.notes && (e.kind === "measure" || e.device.label) && <small>{e.notes}</small>}
+                        {e.kind && e.notes && (ofSpace(e) || e.device.label) && <small>{e.notes}</small>}
                         {(e.comments ?? []).map((c, i) => <small key={i} className="cap-comment">💬 {c.text}</small>)}
                       </span>
-                      {e.photos.length > 0 && <span className="cap-badge">📷 {e.photos.length}</span>}
+                      {(e.photos.length > 0 || !!e.videos?.length) && (
+                        <span className="cap-badge">{[e.photos.length ? `📷 ${e.photos.length}` : "", e.videos?.length ? `🎥 ${e.videos.length}` : ""].filter(Boolean).join(" ")}</span>
+                      )}
                     </button>
                   </li>
                 ))}
@@ -239,7 +252,7 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
                 {g.rooms.map((r) => (
                   <button key={roomKey(r)} type="button" className={`cap-choice${form.room && roomKey(form.room) === roomKey(r) ? " is-on" : ""}`}
                     onClick={() => { set({ room: r }); setStep(after(form)); }}>
-                    {r.label}{!r.iri && <small> {t("cap.new")}</small>}
+                    {nameOf(r)}{!r.iri && <small> {t("cap.new")}</small>}
                   </button>
                 ))}
               </div>
@@ -313,11 +326,14 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
             <button type="button" className="cap-back" onClick={() => { setPath(crumbs.length > 1 ? crumbs[crumbs.length - 2].code : ""); setOther(null); }}>‹ {t("cap.back")}</button>
           ) : back(form.kind ?? (form.functions.length ? "device" : "room"))}
           {roomLine}
-          {observe && !path && !form.functions.length && form.room && (
-            <button type="button" className="idc-ghost" onClick={() => start(form.room, "measure")}>📏 {t("cap.measureRoom")}</button>
-          )}
           <h1 className="cap-h1">{path ? crumbs.map((c) => c.label).join(" › ") : t("cap.whatFunction")}</h1>
           <div className="cap-grid cap-grid--fn">
+            {!design && !path && !form.functions.length && form.room && (
+              <button type="button" className="cap-choice cap-fn" onClick={() => start(form.room, "space")}>
+                <span className="cap-sym cap-sym--none" aria-hidden="true">▢</span>
+                <span>{t("cap.space")}<small className="cap-sub">{t("cap.spaceWhat")}</small></span>
+              </button>
+            )}
             {choices.map((f) => (
               <button key={f.code} type="button" className="cap-choice cap-fn" onClick={() => (isLeaf(fns, f.code) ? addFunction(f.code) : setPath(f.code))}>
                 <Sym id={symbolOf(fns, f.code)} />
@@ -345,7 +361,7 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
   const roomHead = (
     <>
           <div className="cap-roomhead">
-            <p className="idc-room">{form.room?.label}</p>
+            <p className="idc-room">{form.room ? nameOf(form.room) : ""}</p>
             <button type="button" className="cap-link" onClick={() => setStep("room")}>{t("cap.change")}</button>
           </div>
     </>
@@ -366,23 +382,37 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
           </button>
     </>
   );
+  const take = (icon: string, word: string, accept: string, camera: boolean) => (
+    <label className="idc-camera">
+      <input type="file" accept={accept} {...(camera ? { capture: "environment" as const } : {})} multiple hidden onChange={(e) => { void photos([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      <span className="idc-ghost cap-photobtn">{icon} {t(word)}</span>
+    </label>
+  );
   const photoPart = (
     <>
           <label className="cap-label">{t("cap.photos")}</label>
-          {form.photos.length > 0 && (
+          {form.photos.length + form.videos.length > 0 && (
             <div className="idc-photos">
               {form.photos.map((sha) => (
                 <button key={sha} type="button" className="cap-photo" onClick={() => set({ photos: form.photos.filter((x) => x !== sha) })} aria-label={t("cap.removePhoto")}>
                   {previews[sha] ? <img src={previews[sha]} alt="" /> : <span className="idc-doc">📷</span>}
                 </button>
               ))}
+              {form.videos.map((sha) => (
+                <button key={sha} type="button" className="cap-photo cap-photo--video" onClick={() => set({ videos: form.videos.filter((x) => x !== sha) })} aria-label={t("cap.removeVideo")}>
+                  {previews[sha] ? <img src={previews[sha]} alt="" /> : <span className="idc-doc">🎥</span>}
+                </button>
+              ))}
             </div>
           )}
-          {form.photos.length < 10 && (
-            <label className="idc-camera">
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple hidden onChange={(e) => { void photos(e.target.files); e.target.value = ""; }} />
-              <span className="idc-ghost cap-photobtn">📷 {uploading ? t("cap.uploading", { n: uploading }) : t("cap.takePhoto")}</span>
-            </label>
+          {uploading > 0 ? (
+            <p className="idc-note" role="status">{t("cap.uploading", { n: uploading })}{part !== null ? ` ${part} %` : ""}</p>
+          ) : (
+            <div className="cap-take">
+              {form.photos.length < 10 && take("📷", "cap.takePhoto", "image/jpeg,image/png,image/webp", true)}
+              {form.videos.length < MAX_VIDEOS && take("🎥", "cap.takeVideo", "video/mp4,video/quicktime,video/webm", true)}
+              {take("🖼", "cap.gallery", "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm", false)}
+            </div>
           )}
     </>
   );
@@ -396,8 +426,8 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
     </>
   );
 
-  // ── 3a. a room's measurements ──
-  if (step === "measure") {
+  // ── 3a. the space itself: pictures, its size, notes ──
+  if (step === "space") {
     return (
       <div className="ov idc cap">
         {head}
@@ -405,7 +435,10 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
           {back("home")}
           <section className="idc-box">
             {roomHead}
-            <h2 className="cap-h2">{t("cap.measureRoom")}</h2>
+            <h2 className="cap-h2">{t("cap.space")}</h2>
+            <p className="idc-note">{t("cap.spaceHint")}</p>
+            {photoPart}
+            <h2 className="cap-h2">{t("cap.measure")}</h2>
             <p className="idc-note">{t("cap.measureHint")}</p>
             {SIDES.map((k) => {
               const v = form.measures[k];
@@ -420,7 +453,6 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
             })}
             <label className="cap-label" htmlFor="cap-notes">{t("cap.notes")}</label>
             <textarea id="cap-notes" className="idc-input" rows={3} maxLength={2000} value={form.notes} placeholder={t("cap.measureNotes")} onChange={(e) => set({ notes: e.target.value })} />
-            {photoPart}
           </section>
           {savePart}
         </main>

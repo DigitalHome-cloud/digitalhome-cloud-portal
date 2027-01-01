@@ -9,9 +9,12 @@
 import * as React from "react";
 import { useT } from "../labels/i18n";
 // @ts-ignore — plain JS helpers
-import { commentWalk, createWalk, setWalkStatus, walk as readWalk, walkThumb, walks as listWalks, withdrawWalk } from "../utils/capture";
+import { commentWalk, createWalk, setWalkStatus, walk as readWalk, walkFile, walkThumb, walks as listWalks, withdrawWalk } from "../utils/capture";
 // @ts-ignore
 import { homeBoards } from "../utils/boards";
+// @ts-ignore
+import { homeSpaces } from "../utils/spaces";
+import { flatten, numbered, type Tree } from "../spaces/model";
 // @ts-ignore
 import { qrSvg } from "../utils/nfc";
 // @ts-ignore
@@ -193,6 +196,7 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
   const { t, lang } = useT();
   const [d, setD] = React.useState<Draft | null>(null);
   const [fns, setFns] = React.useState<Fn[]>([]);
+  const [codes, setCodes] = React.useState<Record<string, string>>({});
   const [thumbs, setThumbs] = React.useState<Record<string, string>>({});
   const [text, setText] = React.useState("");
   const [error, setError] = React.useState("");
@@ -211,10 +215,18 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
       .then((b: { types?: { functions?: Fn[] } }) => setFns(b?.types?.functions ?? []))
       .catch(() => setFns([]));
   }, [homeId, lang]);
+  const source = d?.walk.source, loaded = !!d;
+  React.useEffect(() => {
+    if (!loaded) return;
+    // the spaces' numbers, as the walk's own source has them
+    homeSpaces(homeId, source ?? null)
+      .then((s: { tree: Tree }) => setCodes(Object.fromEntries(flatten(s.tree).filter((x) => x.n.code).map((x) => [x.n.iri, x.n.code!]))))
+      .catch(() => setCodes({}));
+  }, [homeId, source, loaded]);
   React.useEffect(() => {
     if (!d) return;
     let gone = false;
-    const shas = [...new Set(d.entries.flatMap((e) => e.photos))].slice(0, 40);
+    const shas = [...new Set(d.entries.flatMap((e) => [...e.photos, ...(e.videos ?? [])]))].slice(0, 40);
     (async () => {
       for (const sha of shas) {
         if (gone) return;
@@ -240,6 +252,18 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
     }
   };
 
+  // the tab first: opened after the answer, the browser would block it
+  const show = async (sha: string) => {
+    const tab = window.open("", "_blank");
+    try {
+      const url = (await walkFile(homeId, sha)) as string;
+      if (tab) { tab.opener = null; tab.location.href = url; }
+    } catch (e) {
+      tab?.close();
+      setError(message(e));
+    }
+  };
+
   if (!d) return <p className="ov-page-sub">{error || t("cap.loading")}</p>;
   const st = d.walk.status;
   return (
@@ -253,7 +277,7 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
             {d.entries.map((e) => (
               <tr key={e.id}>
                 <td>
-                  {e.room.label}
+                  {numbered(e.room.iri && codes[e.room.iri], e.room.label)}
                   {!e.room.iri && <small>{t("cap.new")}{e.room.levelName ? ` · ${e.room.levelName}` : ""}</small>}
                 </td>
                 <td>
@@ -266,7 +290,14 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
                 <td>{e.functions.map((c) => <small key={c}>{fnLabel(fns, c, lang, t("cap.other"))}</small>)}</td>
                 <td className="cw-hide-s">
                   <div className="cw-thumbs">
-                    {e.photos.map((sha) => (thumbs[sha] ? <img key={sha} src={thumbs[sha]} alt="" /> : <span key={sha}>📷</span>))}
+                    {[...e.photos, ...(e.videos ?? [])].map((sha) => {
+                      const video = !!e.videos?.includes(sha);
+                      return (
+                        <button key={sha} type="button" className={`cw-thumb${video ? " cap-photo--video" : ""}`} onClick={() => void show(sha)} title={t(video ? "cw.openVideo" : "cw.openPhoto")} aria-label={t(video ? "cw.openVideo" : "cw.openPhoto")}>
+                          {thumbs[sha] ? <img src={thumbs[sha]} alt="" /> : video ? "🎥" : "📷"}
+                        </button>
+                      );
+                    })}
                   </div>
                 </td>
               </tr>

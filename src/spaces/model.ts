@@ -14,6 +14,8 @@ export interface Located { iri: string; id: string; label: string; types: string
 export interface Opening { iri: string; id: string; cls: string; kind: "door" | "window"; label: string; at?: [number, number]; width?: number }
 export interface SpaceNode {
   iri: string; id: string; cls: string; kind: Kind; label: string;
+  /** Its number, <floor>.<running number>; outside is floor 0. */
+  code?: string;
   fields: Record<string, Value>; plan?: Array<[number, number]>;
   children: SpaceNode[]; located: Located[]; openings?: Opening[]; /** The rooms a zone on a level spans, by IRI. */ spans?: string[]; proLevel?: string;
 }
@@ -24,6 +26,7 @@ export type Op =
   | { op: "add"; parent?: string; cls: string; label: string; fields?: Record<string, Value | null>; ref?: string }
   | { op: "set"; iri: string; fields: Record<string, Value | null> }
   | { op: "rename"; iri: string; label: string }
+  | { op: "number"; iri: string; code: string }
   | { op: "retype"; iri: string; cls: string }
   | { op: "move"; iri: string; parent: string }
   | { op: "remove"; iri: string }
@@ -44,6 +47,9 @@ export const short = (iri: string) => { for (const [p, ns] of Object.entries(NS)
 export const classOf = (rules: Rules | null, cls: string): SpaceClass | undefined => rules?.classes[long(cls)];
 export const nameOf = (rules: Rules | null, cls: string, lang: Lang) => classOf(rules, cls)?.label[lang] ?? cls.replace(/^.*[:#/]/, "");
 
+/** A space with its number: "0.3 Salon". */
+export const numbered = (code: string | undefined, label: string) => (code ? `${code} ${label}` : label);
+
 /** Every space, depth first, with its depth and its parent. */
 export function flatten(t: Tree | null): Array<{ n: SpaceNode; depth: number; parent: SpaceNode | null }> {
   const out: Array<{ n: SpaceNode; depth: number; parent: SpaceNode | null }> = [];
@@ -60,7 +66,7 @@ export const roomsAndZones = (t: Tree | null): Array<{ id: string; label: string
   return all.filter((x) => x.n.kind === "room" || x.n.kind === "zone").map(({ n, parent }) => {
     const host = parent?.kind === "room" ? parent : null;
     const up = host ? all.find((x) => x.n === host)?.parent : parent;
-    return { id: n.id, label: host ? `${host.label} · ${n.label}` : n.label, floor: up?.kind === "level" ? up.label : "" };
+    return { id: n.id, label: numbered(n.code, host ? `${host.label} · ${n.label}` : n.label), floor: up?.kind === "level" ? up.label : "" };
   });
 };
 

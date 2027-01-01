@@ -19,7 +19,7 @@ export interface Side extends Row {
 export interface Comparison { sides: Side[]; differences: Change[] }
 export interface Start {
   asIs: { id: string; label: string; version: string }; sources: Array<{ id: string; label: string }>; boards: number;
-  rooms: Array<{ id: string; label: string; within?: string }>; outside: Array<{ id: string; label: string; within?: string }>;
+  rooms: Array<{ id: string; label: string; code?: string; within?: string }>; outside: Array<{ id: string; label: string; code?: string; within?: string }>;
   edition: string | null;
   templates: Array<{ id: string; label: string; verified: boolean; locked?: boolean; rows: number; modulesPerRow: number; rcds: number; circuits: number }>;
 }

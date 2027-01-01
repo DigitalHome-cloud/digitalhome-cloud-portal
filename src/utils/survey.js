@@ -91,7 +91,59 @@ export async function sha256Hex(blob) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** A 320 px WebP thumbnail of a photo, or null if the browser cannot make one. */
+/** A canvas as a small picture: WebP, or JPEG where the browser writes no WebP (Safari). */
+const picture = async (canvas, quality) => {
+  for (const type of ["image/webp", "image/jpeg"]) {
+    const blob = await new Promise((res) => canvas.toBlob(res, type, quality));
+    if (blob && blob.type === type) return blob;
+  }
+  return null;
+};
+
+/**
+ * Six stills of a video, from its start to its end, in one picture: its
+ * thumbnail, and what claude.ai sees of it. Null if the browser cannot.
+ */
+export async function stills(file, { columns = 3, rows = 2, side = 480 } = {}) {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  const on = (event, start) =>
+    new Promise((res, rej) => {
+      const late = setTimeout(() => rej(new Error(event)), 8000);
+      video.addEventListener(event, () => { clearTimeout(late); res(); }, { once: true });
+      video.addEventListener("error", () => { clearTimeout(late); rej(new Error("video")); }, { once: true });
+      start();
+    });
+  try {
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    await on("loadeddata", () => { video.src = url; video.load(); });
+    // a film from the browser itself may not say how long it is until it is read to its end
+    if (!Number.isFinite(video.duration)) await on("seeked", () => { video.currentTime = 1e6; });
+    const scale = Math.min(1, side / Math.max(video.videoWidth, video.videoHeight));
+    const w = Math.max(1, Math.round(video.videoWidth * scale));
+    const h = Math.max(1, Math.round(video.videoHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w * columns;
+    canvas.height = h * rows;
+    const n = columns * rows;
+    const length = Number.isFinite(video.duration) ? video.duration : video.currentTime;
+    for (let i = 0; i < n; i++) {
+      await on("seeked", () => { video.currentTime = (length * (i + 0.5)) / n; });
+      canvas.getContext("2d").drawImage(video, (i % columns) * w, Math.floor(i / columns) * h, w, h);
+    }
+    return await picture(canvas, 0.75);
+  } catch (e) {
+    return null;
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** A 320 px thumbnail of a photo, or null if the browser cannot make one. */
 export async function thumbnail(file) {
   try {
     const bmp = await createImageBitmap(file);
@@ -100,8 +152,7 @@ export async function thumbnail(file) {
     canvas.width = Math.max(1, Math.round(bmp.width * scale));
     canvas.height = Math.max(1, Math.round(bmp.height * scale));
     canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((res) => canvas.toBlob(res, "image/webp", 0.8));
-    return blob && blob.type === "image/webp" ? blob : null;
+    return await picture(canvas, 0.8);
   } catch (e) {
     return null;
   }
@@ -126,7 +177,7 @@ export async function uploadObservation(homeId, { file, note, configVersion, tag
   const thumb = file ? await thumbnail(file) : null;
   const offer = {
     sha256: await sha256Hex(blob), size: blob.size, name, contentType,
-    takenAt: new Date().toISOString(), caption: caption || undefined, configVersion: configVersion || undefined, thumb: !!thumb,
+    takenAt: new Date().toISOString(), caption: caption || undefined, configVersion: configVersion || undefined, thumb: !!thumb, thumbType: thumb?.type,
   };
   const answer = parse((await call(REQUEST, { homeId, files: JSON.stringify([offer]) })).requestHomeVaultUpload);
   const got = answer.files?.[0];

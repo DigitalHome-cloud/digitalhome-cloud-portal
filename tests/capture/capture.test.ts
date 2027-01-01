@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  formOf, measuresText, metres, titleOf, byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, isLeaf, localised, missing, otherCode, roomGroups, suggestedName, symbolOf, trail,
+  formOf, measuresText, metres, titleOf, byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, isLeaf, localised, missing, otherCode, roomGroups, roomName, suggestedName, symbolOf, trail,
   type Entry, type Fn,
 } from "../../src/capture/model.ts";
 
@@ -81,16 +81,33 @@ test("an entry as the endpoint takes it", () => {
 
 test("measurements, typed with a comma or a point", () => {
   assert.deepEqual(["4,25", " 3.1 m", "2", "0", "365", "4,2,5", "wide", ""].map(metres), [4.25, 3.1, 2, null, null, null, null, null]);
-  const f = { ...emptyForm({ iri: K, label: "Kitchen" }, "measure"), measures: { length: "4,25", width: "", height: "2,5" } };
+  const f = { ...emptyForm({ iri: K, label: "Kitchen" }, "space"), measures: { length: "4,25", width: "", height: "2,5" } };
   assert.equal(missing(f), "");
-  assert.deepEqual(entryOf(f), { kind: "measure", room: { iri: K, label: "Kitchen" }, measures: { length: 4.25, height: 2.5 }, functions: [], device: { label: "" }, photos: [] });
-  assert.equal(missing({ ...f, measures: { length: "4,25", width: "x", height: "" } }), "measures");
-  assert.equal(missing(emptyForm({ label: "Attic" }, "measure")), "measures");
+  assert.deepEqual(entryOf(f), { kind: "space", room: { iri: K, label: "Kitchen" }, measures: { length: 4.25, height: 2.5 }, functions: [], device: { label: "" }, photos: [] });
+  assert.equal(missing({ ...f, measures: { length: "4,25", width: "x", height: "" } }), "space");
+  assert.equal(missing(emptyForm({ label: "Attic" }, "space")), "space");
   const words = (k: string) => k.split(".").pop()!;
   assert.equal(measuresText({ length: 4.25, width: 3, height: 2.5 }, words), "4.25 × 3 m · height 2.5 m");
   const e = { ...entry("e9", { label: "Attic" }, []), kind: "measure" as const, measures: { width: 3 } };
   assert.deepEqual(formOf(e).measures, { length: "", width: "3", height: "" });
-  assert.equal(titleOf(e, words), "📏 width 3 m");
+  assert.equal(titleOf(e, words), "space · width 3 m");
+  // an older walk's size goes on as the space itself
+  assert.equal(formOf(e).kind, "space");
+});
+
+test("the space itself: a picture, a video or a note is enough", () => {
+  const f = emptyForm({ iri: K, label: "Kitchen" }, "space");
+  assert.equal(missing({ ...f, notes: "Damp" }), "");
+  assert.equal(missing({ ...f, photos: ["a"] }), "");
+  assert.equal(missing({ ...f, videos: ["b"] }), "");
+  assert.equal(missing({ ...f, videos: ["b"], measures: { length: "x", width: "", height: "" } }), "space");
+  assert.deepEqual(entryOf({ ...f, videos: ["b"] }), { kind: "space", room: { iri: K, label: "Kitchen" }, functions: [], device: { label: "" }, photos: [], videos: ["b"] });
+});
+
+test("rooms by their number, and named with it", () => {
+  const rooms = [["0.10", "Hall"], ["0.2", "Salon"], [undefined, "Loose"]].map(([code, label], i) => ({ iri: `r${i}`, label: label!, cls: "rec:Room", level: L, levelLabel: "Ground floor", ...(code ? { code } : {}) }));
+  const g = roomGroups(rooms, [{ iri: L, label: "Ground floor" }], [], "-");
+  assert.deepEqual(g[0].rooms.map((r) => roomName(r, rooms)), ["0.2 Salon", "0.10 Hall", "Loose"]);
 });
 
 test("a wish: what to do, and something said about it", () => {

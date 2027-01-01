@@ -28,6 +28,7 @@ import * as React from "react";
 import {
   WALL, area, bounds, dropVertex, inside, mark, move, moveVertex, nameSpot, nearestEdge, openingOn, place, sharedEdges, spotFor, splitEdge, rect, span, swing, under, view, type Pt,
 } from "./plan";
+import { numbered } from "./model";
 import type { Located, Op, Opening, Parcel, SpaceNode, flatten } from "./model";
 
 type TFn = (key: string, vars?: Record<string, unknown>) => string;
@@ -373,7 +374,7 @@ export const PlanView: React.FC<{
           const on = sel === r.iri && tool === "select";
           return (
             <g key={r.iri} className="sp-plan__labels">
-              <text x={cx} y={cy} fontSize={stroke * 11} textAnchor="middle" pointerEvents="none">{r.label}</text>
+              <text x={cx} y={cy} fontSize={stroke * 11} textAnchor="middle" pointerEvents="none">{numbered(r.code, r.label)}</text>
               <text x={cx} y={cy + stroke * 14} fontSize={stroke * 9} textAnchor="middle" pointerEvents="none" className="sp-plan__m2">{area(p)} m²</text>
               {on && p.map((q, i) => {
                 const n = p[(i + 1) % p.length];
@@ -430,7 +431,7 @@ export const PlanView: React.FC<{
 
       {selZone && !selOpening && (
         <div className="sp-plan__opening-form">
-          <strong>◌ {t("sp.plan.zone")}</strong>
+          <strong>◌ {numbered(selZone.code, t("sp.plan.zone"))}</strong>
           <label className="sp-field sp-field--row">
             <span>{t("sp.name")}</span>
             <input key={selZone.iri + selZone.label} className="ov-input" maxLength={80} defaultValue={selZone.label} disabled={busy}
@@ -460,7 +461,7 @@ export const PlanView: React.FC<{
         {rooms.filter((r) => !shape(r)).map((r) => (
           <button key={r.iri} type="button" className="ov-chip" disabled={busy} title={t("sp.plan.place")}
             onClick={() => onOps([{ op: "geometry", iri: r.iri, points: placeFor(r) }])}>
-            + {r.label}{r.located.length ? ` (${r.located.length})` : ""}
+            + {numbered(r.code, r.label)}{r.located.length ? ` (${r.located.length})` : ""}
           </button>
         ))}
         {sel && drawn.some((r) => r.iri === sel) && tool === "select" && !selOpening && (

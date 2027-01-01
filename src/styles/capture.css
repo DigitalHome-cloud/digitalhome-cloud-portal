@@ -65,3 +65,10 @@
 .cw-st--submitted { color: var(--ov-amber); border-color: var(--ov-amber); }
 .cw-st--taken, .cw-st--done { color: var(--ov-green); }
 @media (max-width: 640px) { .cw-entries .cw-hide-s { display: none; } }
+
+/* the space itself, photos and short videos */
+.cap-sub { display: block; color: var(--ov-muted); font-size: 12px; }
+.cap-take { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.cap-photo--video { position: relative; }
+.cap-photo--video::after { content: "▶"; position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 11px; }
+.cw-thumb { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; line-height: 0; }

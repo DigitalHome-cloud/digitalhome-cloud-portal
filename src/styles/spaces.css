@@ -140,3 +140,6 @@
 .sp-cad__else summary { cursor: pointer; margin-bottom: 0.5rem; }
 .sp-cad__here { fill: var(--ov-amber); pointer-events: none; }
 .sp-plan__parcel polygon { fill: rgba(122, 176, 110, 0.05); stroke: var(--ov-muted); }
+
+/* a space's number, <floor>.<running number> */
+.sp-code { font: 500 0.74rem "IBM Plex Mono", monospace; color: var(--ov-cyan); white-space: nowrap; }
