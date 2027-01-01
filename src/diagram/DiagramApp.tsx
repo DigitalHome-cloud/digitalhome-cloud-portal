@@ -9,6 +9,7 @@ import * as React from "react";
 import { Link } from "gatsby";
 // @ts-ignore — plain JS helpers
 import { configurations } from "../utils/homeConfig";
+import { startWith } from "../utils/sources";
 // @ts-ignore
 import { homeBoards } from "../utils/boards";
 import { useT } from "../labels/i18n";
@@ -21,7 +22,7 @@ import { flatten, toDxf } from "./dxf";
 import { SheetSvg } from "./SheetSvg";
 
 interface Here { homeId: string }
-interface Source { id: string; name: string; option: boolean; version?: string }
+interface Source { id: string; name: string; option: boolean; scenario?: boolean; version?: string }
 const message = (e: unknown) => (e as { errors?: Array<{ message: string }> })?.errors?.[0]?.message ?? (e as Error)?.message ?? String(e);
 const NORMS: Record<string, string> = { FR: "NF C 15-100", BE: "RGIE", DE: "DIN 18015 · DIN VDE 0100" };
 
@@ -50,12 +51,12 @@ export const DiagramApp: React.FC<{ home: Here | null; smartHomeId: string }> = 
     if (!homeId) return;
     setSources(null); setData(null); setError("");
     (async () => {
-      const c = (await configurations(homeId)) as { live?: string; versions?: Array<{ id: string; version?: string }>; options?: Array<{ id: string; label?: string; status?: string }> };
+      const c = (await configurations(homeId)) as { live?: string; versions?: Array<{ id: string; version?: string }>; options?: Array<{ id: string; label?: string; status?: string; scenario?: unknown }> };
       const list: Source[] = [];
       if (c?.live) { const v = c.versions?.find((x) => x.id === c.live)?.version ?? ""; list.push({ id: c.live, name: t("bd.live", { v }), option: false, version: v }); }
-      for (const o of c?.options ?? []) if (o.status === "open") list.push({ id: o.id, name: t("bd.option", { name: o.label || o.id }), option: true });
+      for (const o of c?.options ?? []) if (o.status === "open") list.push({ id: o.id, name: t("bd.option", { name: o.label || o.id }), option: true, scenario: !!o.scenario });
       setSources(list);
-      setSource([...list].reverse().find((x) => x.option)?.id ?? list[0]?.id ?? "");
+      setSource(startWith(list));
     })().catch((e) => { setError(message(e)); setSources([]); });
   }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
 

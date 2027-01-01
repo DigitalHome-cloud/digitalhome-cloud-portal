@@ -39,7 +39,7 @@ const params = () => {
 async function itemsToBind(homeId) {
   const conf = await configurations(homeId);
   if (!conf) return { state: "none" };
-  const open = (conf.options || []).filter((x) => x.status === "open");
+  const open = (conf.options || []).filter((x) => x.status === "open" && !x.scenario);
   const from = open.length ? open[open.length - 1].id : conf.live;
   if (!from) return { state: "none" };
   return { state: "bind", items: inventory(await parseTtl(await graphText(homeId, from))), configVersion: from, short: shortId(homeId, from) };
@@ -51,7 +51,7 @@ async function lookup(homeId, item) {
   if (!conf) return { state: "none" };
   const tries = [];
   if (conf.live) tries.push({ id: conf.live, where: "live" });
-  for (const o of (conf.options || []).filter((x) => x.status === "open").reverse())
+  for (const o of (conf.options || []).filter((x) => x.status === "open").reverse().sort((a, b) => !!a.scenario - !!b.scenario))
     tries.push({ id: o.id, where: "option", label: o.label });
   for (const v of (conf.versions || []).filter((x) => x.status !== "live").sort((a, b) => (a.version < b.version ? 1 : -1)))
     tries.push({ id: v.id, where: "legacy" });
@@ -402,7 +402,7 @@ const IdCardPage = () => {
         if (!tag.item) return { ...(await itemsToBind(tag.homeId)), homeId: tag.homeId, tag };
         if (isObservation(tag.item)) {
           const conf = await configurations(tag.homeId);
-          const open = (conf?.options || []).filter((x) => x.status === "open");
+          const open = (conf?.options || []).filter((x) => x.status === "open" && !x.scenario);
           return { state: "observation", homeId: tag.homeId, tag, configVersion: open.length ? open[open.length - 1].id : conf?.live || "" };
         }
         return { ...(await lookup(tag.homeId, tag.item)), homeId: tag.homeId, tag };

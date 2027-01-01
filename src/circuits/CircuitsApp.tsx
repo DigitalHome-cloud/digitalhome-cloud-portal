@@ -13,6 +13,7 @@ import * as React from "react";
 import { Link } from "gatsby";
 // @ts-ignore — plain JS helpers
 import { configurations } from "../utils/homeConfig";
+import { startWith } from "../utils/sources";
 // @ts-ignore
 import { changeHomeBoards, homeBoards } from "../utils/boards";
 // @ts-ignore
@@ -28,7 +29,7 @@ import {
 
 type TFn = (key: string, vars?: Record<string, unknown>) => string;
 interface Here { homeId: string }
-interface Source { id: string; name: string; option: boolean }
+interface Source { id: string; name: string; option: boolean; scenario?: boolean }
 
 const message = (e: unknown) => (e as { errors?: Array<{ message: string }> })?.errors?.[0]?.message ?? (e as Error)?.message ?? String(e);
 const DND = "application/x-dhc-block";
@@ -51,12 +52,12 @@ export const CircuitsApp: React.FC<{ home: Here | null; smartHomeId: string }> =
   const [removing, setRemoving] = React.useState("");
 
   const loadSources = React.useCallback(async (pick?: string) => {
-    const c = (await configurations(homeId)) as { live?: string; versions?: Array<{ id: string; version?: string }>; options?: Array<{ id: string; label?: string; status?: string }> };
+    const c = (await configurations(homeId)) as { live?: string; versions?: Array<{ id: string; version?: string }>; options?: Array<{ id: string; label?: string; status?: string; scenario?: unknown }> };
     const list: Source[] = [];
     if (c?.live) list.push({ id: c.live, name: t("bd.live", { v: c.versions?.find((v) => v.id === c.live)?.version ?? "" }), option: false });
-    for (const o of c?.options ?? []) if (o.status === "open") list.push({ id: o.id, name: t("bd.option", { name: o.label || o.id }), option: true });
+    for (const o of c?.options ?? []) if (o.status === "open") list.push({ id: o.id, name: t("bd.option", { name: o.label || o.id }), option: true, scenario: !!o.scenario });
     setSources(list);
-    setSource(pick ?? [...list].reverse().find((x) => x.option)?.id ?? list[0]?.id ?? "");
+    setSource(pick ?? startWith(list));
   }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {

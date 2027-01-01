@@ -354,9 +354,14 @@ const OverviewLoop = () => {
               "Architect your efficiency blueprint. Balance RE2020 energy optimization targets with high standards for structural safety and human comfort.",
           })}
           cta={
-            <Cta accent="design" to="/spaces/">
-              {t("overview.design.cta", { defaultValue: "Model Your Space" })}
-            </Cta>
+            <>
+              <Cta accent="design" to="/spaces/">
+                {t("overview.design.cta", { defaultValue: "Model Your Space" })}
+              </Cta>
+              <Link className="ov-card-btn ov-card-walk" to="/scenarios/">
+                {t("sc.title", { defaultValue: "Scenarios" })}
+              </Link>
+            </>
           }
         />
         <Stage

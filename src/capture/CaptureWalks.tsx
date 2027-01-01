@@ -53,8 +53,8 @@ export const CaptureWalks: React.FC<{
   React.useEffect(() => {
     setSource("");
     configurations(homeId)
-      .then((c: { options?: Array<{ id: string; label?: string; status?: string }> }) => {
-        const open = (c?.options ?? []).filter((o) => o.status === "open").map((o) => ({ id: o.id, label: o.label || o.id }));
+      .then((c: { options?: Array<{ id: string; label?: string; status?: string; scenario?: unknown }> }) => {
+        const open = (c?.options ?? []).filter((o) => o.status === "open" && !o.scenario).map((o) => ({ id: o.id, label: o.label || o.id }));
         setSources(open);
         if (open.some((o) => o.id === from)) setSource(from);
       })

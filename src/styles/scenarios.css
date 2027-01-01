@@ -1,0 +1,45 @@
+/* To-be scenarios side by side (darkfactory ADR 0036), in the .ov shell, with spaces.css and boards.css. */
+.sc { display: flex; flex-direction: column; gap: 1rem; }
+.sc-new { align-self: flex-start; }
+.sc-small { font-size: 0.8rem; }
+.sc-h { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 600; }
+.sc-panel { min-width: 0; padding: 0.9rem 1rem; border: 1px solid var(--ov-line); border-radius: 6px; background: var(--ov-panel); }
+.sc-panel h3 { margin: 0.9rem 0 0.3rem; font-size: 0.85rem; font-weight: 500; color: var(--ov-muted); }
+.sc-panel p { margin: 0.3rem 0; }
+.sc-panel a, .sc-panel summary { color: var(--ov-cyan); cursor: pointer; }
+.sc-panel details { margin-top: 0.7rem; }
+.sc-start { display: flex; flex-direction: column; gap: 0.7rem; }
+.sc-start fieldset { border: 1px solid var(--ov-line); border-radius: 6px; padding: 0.5rem 0.8rem 0.7rem; margin: 0; }
+.sc-start legend { font-size: 0.8rem; color: var(--ov-muted); padding: 0 0.3rem; }
+.sc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.7rem; }
+.sc-choices { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.3rem 0; }
+.sc-rounds ul, .sc-changes, .sc-wishes, .sc-labour { list-style: none; margin: 0; padding: 0; }
+.sc-rounds > p { margin: 0 0 0.5rem; }
+.sc-round { margin-bottom: 0.7rem; }
+.sc-round li { border-left: 2px solid var(--ov-line); }
+.sc-round li.is-on { border-color: var(--ov-cyan); background: rgba(98, 182, 201, 0.08); }
+.sc-round label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; padding: 0.4rem 0.6rem; cursor: pointer; }
+.sc-sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.sc-sides--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.9rem; margin: 0.7rem 0; font-size: 0.88rem; }
+.sc-facts dt { color: var(--ov-muted); }
+.sc-facts dd { margin: 0; }
+.sc-links, .sc-actions, .sc-decide { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin: 0.6rem 0; font-size: 0.88rem; }
+.sc-decide .ov-input:first-child { flex: 1; min-width: 9rem; }
+.sc-callout { border: 1px dashed var(--ov-amber); border-radius: 6px; padding: 0.5rem 0.7rem; font-size: 0.85rem; }
+.sc-warn, .sc-behind { color: var(--ov-amber); }
+.sc-bad { color: #e07a6a; }
+.sc-kept, .ov-btn.sc-kept { color: var(--ov-green); border-color: var(--ov-green); }
+.sc-dropped, .ov-btn.sc-dropped { color: var(--ov-muted); text-decoration: line-through; }
+.sc-changes { font-size: 0.86rem; max-height: 24rem; overflow: auto; }
+.sc-changes li { padding: 0.2rem 0; }
+.sc-mark { display: inline-block; width: 1rem; font-family: "IBM Plex Mono", monospace; }
+.is-added .sc-mark { color: var(--ov-green); }
+.is-removed .sc-mark { color: #e07a6a; }
+.is-changed .sc-mark { color: var(--ov-amber); }
+.sc-wishes li, .sc-labour li { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0; font-size: 0.86rem; }
+.sc-wishes li span:first-child, .sc-labour li span:first-child { flex: 1; min-width: 0; }
+.bd-table.sc-costs th:first-child, .bd-table.sc-costs td:first-child { display: table-cell; }
+.sc-total td { font-weight: 600; }
+.ov-input.sc-invalid { border-color: #e07a6a; }
+@media (max-width: 760px) { .sc-sides--2 { grid-template-columns: minmax(0, 1fr); } }

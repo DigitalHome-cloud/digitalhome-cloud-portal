@@ -51,7 +51,7 @@ const OVERVIEW = /* GraphQL */ `
       homeId
       live
       versions { id version status kind basedOn fromOption triples summary at by }
-      options { id label basedOn status promotedTo version updatedAt updatedBy }
+      options { id label basedOn status promotedTo version updatedAt updatedBy scenario { series round letter asIs verdict } }
     }
   }
 `;

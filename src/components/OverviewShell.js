@@ -28,6 +28,12 @@ const S = (children, { w = 16, fill = false, sw = 1.6 } = {}) => (
   </svg>
 );
 const IC = {
+  compare: S(
+    <>
+      <rect x="3" y="5" width="7" height="14" rx="1" />
+      <rect x="14" y="5" width="7" height="14" rx="1" />
+    </>
+  ),
   spark: S(
     <>
       <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
@@ -319,6 +325,14 @@ const OverviewShell = ({
             active={active === "spaces"}
             locked={!isAuthenticated}
             help={h("rail.build", "The home's buildings, outdoor areas, levels and rooms: an outline, a plan per level, by the ontology's rules.")}
+          />
+          <NavLink
+            icon={IC.compare}
+            label="Scenarios"
+            to="/scenarios"
+            active={active === "scenarios"}
+            locked={!isAuthenticated}
+            help={h("rail.scenarios", "To-be designs from a template, side by side: cost, building work, rules and wishes, round by round.")}
           />
           <NavLink
             icon={IC.bolt}
