@@ -17,7 +17,9 @@ export interface SpaceNode {
   fields: Record<string, Value>; plan?: Array<[number, number]>;
   children: SpaceNode[]; located: Located[]; openings?: Opening[]; /** The rooms a zone on a level spans, by IRI. */ spans?: string[]; proLevel?: string;
 }
-export interface Tree { site: SpaceNode | null; loose: SpaceNode[]; suggestions: Array<{ say: string; ops: Op[] }> }
+/** A parcel of the official cadastre on the site plan (ADR 0035): shown, never redrawn. */
+export interface Parcel { iri: string; ref: string; label: string; m2?: number; outlines: Array<Array<[number, number]>>; source?: string; on?: string }
+export interface Tree { site: SpaceNode | null; loose: SpaceNode[]; suggestions: Array<{ say: string; ops: Op[] }>; parcels?: Parcel[] }
 export type Op =
   | { op: "add"; parent?: string; cls: string; label: string; fields?: Record<string, Value | null>; ref?: string }
   | { op: "set"; iri: string; fields: Record<string, Value | null> }
@@ -30,7 +32,8 @@ export type Op =
   | { op: "place"; iri: string; at: [number, number] | null }
   | { op: "addOpening"; room: string; cls: string; at: [number, number]; width?: number; label?: string; ref?: string }
   | { op: "moveOpening"; iri: string; at?: [number, number]; width?: number }
-  | { op: "removeOpening"; iri: string };
+  | { op: "removeOpening"; iri: string }
+  | { op: "removeParcel"; iri: string };
 
 const NS: Record<string, string> = {
   dhc: "https://digitalhome.cloud/ontology#", rec: "https://w3id.org/rec#", brick: "https://brickschema.org/schema/Brick#",

@@ -113,3 +113,23 @@
 .sp-spans legend { font-size: 0.78rem; color: var(--ov-muted); padding: 0 0.3rem; }
 .sp-plan.is-zone .sp-plan__room polygon, .sp-plan.is-zone .sp-plan__bg { cursor: crosshair; }
 .sp-plan__draft { fill: rgba(201, 149, 79, 0.18); stroke: var(--ov-amber); }
+
+/* the official cadastre (ADR 0035): the map to choose from, and the parcels under the site plan */
+.sp-cad { display: flex; flex-direction: column; gap: 0.7rem; }
+.sp-cad__address { flex: 1 1 16rem; }
+.sp-cad__address .ov-input { max-width: none; }
+.sp-cad__map { width: 100%; height: min(65vh, 560px); background: var(--ov-panel); border: 1px solid var(--ov-line); border-radius: 8px; }
+.sp-cad__map polygon { vector-effect: non-scaling-stroke; }
+.sp-cad__parcel { cursor: pointer; }
+.sp-cad__parcel polygon { fill: rgba(122, 176, 110, 0.05); stroke: var(--ov-muted); stroke-width: 1; }
+.sp-cad__parcel:hover polygon, .sp-cad__parcel:focus-visible polygon { fill: rgba(98, 182, 201, 0.16); }
+.sp-cad__parcel:focus { outline: none; }
+.sp-cad__parcel:focus-visible polygon { stroke: var(--ov-cyan); stroke-width: 2; }
+.sp-cad__parcel.is-kept polygon { stroke: var(--ov-green); stroke-width: 2; }
+.sp-cad__parcel.is-on polygon { fill: rgba(98, 182, 201, 0.28); stroke: var(--ov-cyan); stroke-width: 2; }
+.sp-cad__building { fill: rgba(201, 149, 79, 0.25); stroke: var(--ov-amber); stroke-width: 0.75; pointer-events: none; }
+.sp-cad__building.is-on { fill: rgba(201, 149, 79, 0.6); }
+.sp-cad__map text { fill: var(--ov-muted); text-anchor: middle; dominant-baseline: middle; pointer-events: none; font-family: "IBM Plex Sans", sans-serif; }
+.sp-cad__map text.is-no { fill: var(--ov-text); font-weight: 600; }
+.sp-cad__here { fill: var(--ov-amber); pointer-events: none; }
+.sp-plan__parcel polygon { fill: rgba(122, 176, 110, 0.05); stroke: var(--ov-muted); }

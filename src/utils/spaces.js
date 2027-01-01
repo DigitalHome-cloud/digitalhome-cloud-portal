@@ -25,3 +25,20 @@ export const homeSpaces = async (homeId, id = null, rules = false) =>
 /** { status: ok | conflict | invalid, option, version, tree, refs?, problems } */
 export const changeHomeSpaces = async (homeId, { option = null, baseVersion = null, ops, label = null }) =>
   unwrap((await call(CHANGE, { homeId, option, baseVersion, ops: JSON.stringify(ops), label })).changeHomeSpaces);
+
+const CADASTRE = /* GraphQL */ `
+  query HomeCadastre($homeId: String!, $id: String, $query: AWSJSON) { homeCadastre(homeId: $homeId, id: $id, query: $query) }
+`;
+const TAKE = /* GraphQL */ `
+  mutation ImportHomeCadastre($homeId: String!, $option: String, $baseVersion: Int, $pick: AWSJSON!, $label: String) {
+    importHomeCadastre(homeId: $homeId, option: $option, baseVersion: $baseVersion, pick: $pick, label: $label)
+  }
+`;
+
+/** The official cadastre around the home, or around { address, parcel, radius } (ADR 0035, France). */
+export const homeCadastre = async (homeId, id, query) =>
+  unwrap((await call(CADASTRE, { homeId, id, query: JSON.stringify(query) })).homeCadastre);
+
+/** The chosen parcels and outlines into an option; answers as changeHomeSpaces does. */
+export const importHomeCadastre = async (homeId, { option = null, baseVersion = null, pick, label = null }) =>
+  unwrap((await call(TAKE, { homeId, option, baseVersion, pick: JSON.stringify(pick), label })).importHomeCadastre);
