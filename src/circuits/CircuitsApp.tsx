@@ -18,7 +18,7 @@ import { changeHomeBoards, homeBoards } from "../utils/boards";
 // @ts-ignore
 import { homeSpaces } from "../utils/spaces";
 import { useT } from "../labels/i18n";
-import { flatten, type Tree } from "../spaces/model";
+import { roomsAndZones, type Tree } from "../spaces/model";
 import { Sym } from "../capture/Sym";
 import { fnLabel, symbolOf } from "../capture/model";
 import {
@@ -75,7 +75,7 @@ export const CircuitsApp: React.FC<{ home: Here | null; smartHomeId: string }> =
       setData(r);
     }).catch((e: unknown) => live && setError(message(e)));
     homeSpaces(homeId, source).then((r: { tree: Tree }) => {
-      if (live) setRooms(flatten(r.tree).filter((x) => x.n.kind === "room").map((x) => ({ id: x.n.id, label: x.n.label, floor: x.parent?.kind === "level" ? x.parent.label : "" })));
+      if (live) setRooms(roomsAndZones(r.tree));
     }).catch(() => undefined);
     return () => { live = false; };
   }, [homeId, source, lang]); // eslint-disable-line react-hooks/exhaustive-deps

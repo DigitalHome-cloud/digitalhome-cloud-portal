@@ -3,7 +3,7 @@
  * configurations function reads, the rules it sends, and the first-time
  * guide's answers as ops. Pure, so it is tested without a browser.
  */
-export type Kind = "site" | "building" | "outdoor" | "level" | "room";
+export type Kind = "site" | "building" | "outdoor" | "level" | "room" | "zone";
 export type Lang = "en" | "de" | "fr";
 export type Value = string | number | boolean | Array<[number, number]>;
 export interface Labels { en: string; de: string; fr: string }
@@ -15,7 +15,7 @@ export interface Opening { iri: string; id: string; cls: string; kind: "door" | 
 export interface SpaceNode {
   iri: string; id: string; cls: string; kind: Kind; label: string;
   fields: Record<string, Value>; plan?: Array<[number, number]>;
-  children: SpaceNode[]; located: Located[]; openings?: Opening[]; proLevel?: string;
+  children: SpaceNode[]; located: Located[]; openings?: Opening[]; /** The rooms a zone on a level spans, by IRI. */ spans?: string[]; proLevel?: string;
 }
 export interface Tree { site: SpaceNode | null; loose: SpaceNode[]; suggestions: Array<{ say: string; ops: Op[] }> }
 export type Op =
@@ -26,6 +26,7 @@ export type Op =
   | { op: "move"; iri: string; parent: string }
   | { op: "remove"; iri: string }
   | { op: "geometry"; iri: string; points: Array<[number, number]> | null }
+  | { op: "span"; iri: string; rooms: string[] }
   | { op: "place"; iri: string; at: [number, number] | null }
   | { op: "addOpening"; room: string; cls: string; at: [number, number]; width?: number; label?: string; ref?: string }
   | { op: "moveOpening"; iri: string; at?: [number, number]; width?: number }
@@ -49,6 +50,20 @@ export function flatten(t: Tree | null): Array<{ n: SpaceNode; depth: number; pa
   return out;
 }
 export const find = (t: Tree | null, iri: string) => flatten(t).find((x) => x.n.iri === iri) ?? null;
+
+/** The rooms and zones a thing can be in, for the pickers: a zone in a room as "Room · Zone", after its room. */
+export const roomsAndZones = (t: Tree | null): Array<{ id: string; label: string; floor: string }> => {
+  const all = flatten(t);
+  return all.filter((x) => x.n.kind === "room" || x.n.kind === "zone").map(({ n, parent }) => {
+    const host = parent?.kind === "room" ? parent : null;
+    const up = host ? all.find((x) => x.n === host)?.parent : parent;
+    return { id: n.id, label: host ? `${host.label} · ${n.label}` : n.label, floor: up?.kind === "level" ? up.label : "" };
+  });
+};
+
+/** The room types a zone may become when it gets walls, in the page's language. */
+export const roomTypes = (rules: Rules | null, lang: Lang) => (!rules ? [] : Object.entries(rules.classes).filter(([, c]) => c.kind === "room")
+  .map(([iri, c]) => ({ cls: short(iri), name: c.label[lang] })).sort((a, b) => a.name.localeCompare(b.name, lang)));
 
 /** The classes that may go under a space (or at the top), in the page's language. */
 export function offered(rules: Rules | null, tree: Tree | null, under: SpaceNode | null, lang: Lang) {

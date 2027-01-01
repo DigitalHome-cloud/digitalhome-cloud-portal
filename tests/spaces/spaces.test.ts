@@ -2,13 +2,13 @@
 // pickers, form values and the plan's geometry. Every name is invented.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fieldValue, flatten, guideLevels, guideOps, isOutbuilding, offered, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
-import { area, dropVertex, inside, mark, move, moveVertex, nearestEdge, openingOn, place, rect, sharedEdges, spotFor, splitEdge, swing } from "../../src/spaces/plan.ts";
+import { fieldValue, flatten, guideLevels, guideOps, isOutbuilding, offered, roomTypes, roomsAndZones, siblings, targets, type Rules, type Tree } from "../../src/spaces/model.ts";
+import { area, dropVertex, inside, mark, move, moveVertex, nameSpot, nearestEdge, openingOn, place, rect, sharedEdges, spotFor, span, splitEdge, swing, under } from "../../src/spaces/plan.ts";
 
 const D = "https://digitalhome.cloud/ontology#", R = "https://w3id.org/rec#";
 const L = (en: string) => ({ en, de: en, fr: en });
 const RULES: Rules = {
-  under: { site: ["building", "outdoor"], building: ["level"], level: ["room"], outdoor: ["outdoor"], room: [] },
+  under: { site: ["building", "outdoor"], building: ["level"], level: ["room", "zone"], outdoor: ["outdoor"], room: ["zone"], zone: [] },
   classes: {
     [D + "DigitalHome"]: { kind: "site", label: L("Home"), fields: [] },
     [D + "DetachedHouse"]: { kind: "building", label: L("Detached house"), fields: [] },
@@ -18,6 +18,7 @@ const RULES: Rules = {
     [R + "Level"]: { kind: "level", label: L("Level"), fields: [{ iri: D + "levelNumber", type: "integer", label: L("Level number") }] },
     [R + "BasementLevel"]: { kind: "level", label: L("Basement"), fields: [] },
     [R + "Bedroom"]: { kind: "room", label: L("Bedroom"), fields: [{ iri: D + "floorAreaM2", type: "decimal", label: L("Area") }] },
+    [R + "Zone"]: { kind: "zone", label: L("Zone"), fields: [] },
     [D + "Kitchen"]: { kind: "room", label: L("Kitchen"), fields: [] },
   },
 };
@@ -130,4 +131,38 @@ test("an outdoor area takes zones: outdoor areas inside it", () => {
   const withGarden: Tree = { ...TREE, site: { ...TREE.site!, children: [...TREE.site!.children, node("g", "dhc:Garden", "outdoor", "Garden")] } };
   const garden = withGarden.site!.children[1] as any;
   assert.deepEqual(offered(RULES, withGarden, garden, "en").map((c) => c.cls), ["dhc:Garden"]);
+});
+
+test("zones go in rooms or on a level, and are picked with their room's name", () => {
+  const tree: Tree = { site: node("s", "dhc:DigitalHome", "site", "Home", [node("b", "dhc:DetachedHouse", "building", "House", [
+    node("l", "rec:BasementLevel", "level", "Basement", [
+      node("r", "rec:Room", "room", "Large basement", [node("z", "rec:Zone", "zone", "Workshop")]), node("w", "rec:Zone", "zone", "Heated part"),
+    ]),
+  ])]), loose: [], suggestions: [] };
+  assert.deepEqual(roomsAndZones(tree), [
+    { id: "r", label: "Large basement", floor: "Basement" }, { id: "z", label: "Large basement · Workshop", floor: "Basement" }, { id: "w", label: "Heated part", floor: "Basement" },
+  ]);
+  const at = (iri: string) => flatten(tree).find((x) => x.n.iri === iri)!.n;
+  assert.deepEqual(offered(RULES, tree, at("r"), "en").map((c) => c.cls), ["rec:Zone"]);
+  assert.deepEqual(offered(RULES, tree, at("z"), "en"), []);
+  assert.deepEqual(targets(RULES, tree, at("z")).map((p) => p.iri), ["l", "r"]);
+  assert.deepEqual(roomTypes(RULES, "en").map((c) => c.cls), ["rec:Bedroom", "dhc:Kitchen"]);
+});
+
+test("a drawn rectangle knows the rooms under it, not a wall it brushes", () => {
+  const a = rect(0, 0, 10, 8), b = rect(10, 0, 4, 8), closet = rect(0, 8, 1, 1);
+  assert.deepEqual(span([4, 3], [1, 1]), rect(1, 1, 3, 2));
+  assert.deepEqual(under(rect(0, 0, 4, 3), [a, b]), [0]);
+  assert.deepEqual(under(rect(6, 0, 4.2, 4), [a, b]), [0]);
+  assert.deepEqual(under(rect(5, 0, 9, 8), [a, b]), [0, 1]);
+  assert.deepEqual(under(rect(0, 0, 14, 9), [a, b, closet]), [0, 1, 2]);
+  assert.deepEqual(under(rect(20, 20, 2, 2), [a, b]), []);
+});
+
+test("a room's name keeps clear of its zones", () => {
+  const room = rect(0, 0, 10, 8), zones = [rect(0, 0, 4, 3), rect(5, 4, 4, 4)];
+  assert.deepEqual(nameSpot(room, []), [5, 4]);
+  const p = nameSpot(room, zones);
+  assert.ok(inside(p, room) && !zones.some((z) => inside(p, z)), String(p));
+  assert.deepEqual(nameSpot(room, [room]), [5, 4]);
 });

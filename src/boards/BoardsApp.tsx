@@ -15,7 +15,7 @@ import { changeHomeBoards, homeBoardBom, homeBoards } from "../utils/boards";
 import { homeSpaces } from "../utils/spaces";
 import { listSellers } from "../utils/market";
 import { useT } from "../labels/i18n";
-import { flatten, type Tree } from "../spaces/model";
+import { roomsAndZones, type Tree } from "../spaces/model";
 import {
   boardTree, facts, findingsFor, fits, grid, groups, itemOf,
   type Board, type Circuit, type Finding, type Item, type Line, type Loaded, type Op, type Rcd, type Types,
@@ -71,7 +71,7 @@ export const BoardsApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
       setData(r);
     }).catch((e: unknown) => live && setError(message(e)));
     homeSpaces(homeId, source).then((r: { tree: Tree }) => {
-      if (live) setRooms(flatten(r.tree).filter((x) => x.n.kind === "room").map((x) => ({ id: x.n.id, label: x.n.label })));
+      if (live) setRooms(roomsAndZones(r.tree));
     }).catch(() => undefined);
     return () => { live = false; };
   }, [homeId, source, lang]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -12,7 +12,7 @@ import { configurations } from "../utils/homeConfig";
 import { changeHomeSpaces, homeSpaces } from "../utils/spaces";
 import { useT } from "../labels/i18n";
 import {
-  fieldValue, find, flatten, guideLevels, guideOps, isOutbuilding, long, nameOf, classOf, offered, short, siblings, targets,
+  fieldValue, find, flatten, guideLevels, guideOps, isOutbuilding, long, nameOf, classOf, offered, roomTypes, short, siblings, targets,
   type Guide, type Op, type Rules, type SpaceNode, type Tree,
 } from "./model";
 import { PlanView } from "./PlanView";
@@ -22,7 +22,7 @@ interface Source { id: string; name: string; option: boolean }
 interface Loaded { id: string; kind: string; version: string; tree: Tree }
 
 const message = (e: unknown) => (e as { errors?: Array<{ message: string }> })?.errors?.[0]?.message ?? (e as Error)?.message ?? String(e);
-const ICON: Record<string, string> = { site: "⌂", building: "▦", outdoor: "❀", level: "≡", room: "□" };
+const ICON: Record<string, string> = { site: "⌂", building: "▦", outdoor: "❀", level: "≡", room: "□", zone: "◌" };
 
 export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = ({ home, smartHomeId }) => {
   const { t, lang } = useT();
@@ -162,7 +162,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
 
       {data && !noHouse && tab === "plan" && (
         <PlanView all={all} t={t} busy={busy} sel={sel} setSel={setSel}
-          onOps={(ops) => { apply(ops); }} />
+          onOps={(ops) => apply(ops)} />
       )}
     </div>
   );
@@ -274,6 +274,28 @@ const SpaceForm: React.FC<{
             {!parent && <option value="">{t("sp.nowhere")}</option>}
             {where.map((p) => <option key={p.iri} value={p.iri}>{p.label || nameOf(rules, p.cls, lang)}</option>)}
           </select>
+        </label>
+      )}
+      {n.kind === "zone" && <p className="ov-dim sp-note">{t("sp.zone.what")}</p>}
+      {n.kind === "zone" && parent?.kind === "level" && parent.children.some((c) => c.kind === "room") && (
+        <fieldset className="sp-spans">
+          <legend>{t("sp.zone.spans")}</legend>
+          {parent.children.filter((c) => c.kind === "room").map((r) => (
+            <label key={r.iri} className="sp-check">
+              <input type="checkbox" checked={n.spans?.includes(r.iri) ?? false} disabled={busy}
+                onChange={(e) => onOps([{ op: "span", iri: n.iri, rooms: e.target.checked ? [...(n.spans ?? []), r.iri] : (n.spans ?? []).filter((x) => x !== r.iri) }])} /> {r.label || nameOf(rules, r.cls, lang)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {n.kind === "zone" && (parent?.kind === "room" || parent?.kind === "level") && (
+        <label className="sp-field">
+          <span>{t("sp.zone.toRoom")}</span>
+          <select className="inv-select" value="" disabled={busy} onChange={(e) => e.target.value && onOps([{ op: "retype", iri: n.iri, cls: e.target.value }])}>
+            <option value="">{t("sp.zone.toRoomPick")}</option>
+            {roomTypes(rules, lang).map((c) => <option key={c.cls} value={c.cls}>{c.name}</option>)}
+          </select>
+          <span className="ov-dim">{t("sp.zone.toRoomHow")}</span>
         </label>
       )}
       {n.proLevel && <p className="ov-dim sp-note">{t("sp.proLevel", { level: n.proLevel })}</p>}
