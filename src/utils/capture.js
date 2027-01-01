@@ -24,9 +24,9 @@ export const walks = (homeId) => read(homeId, "links");
 export const walk = (homeId, id) => read(homeId, "draft", { id });
 /** { sha256, name, thumb: { mimeType, data } | null } */
 export const walkThumb = (homeId, sha256) => read(homeId, "photo", { sha256, size: "thumb" });
-/** { walk, key, url }: the key is never shown again. source: an open option, "live", or none (the newest open option, else live). */
-export const createWalk = (homeId, { label, hours, source } = {}) =>
-  change(homeId, "createLink", { ...(label ? { label } : {}), ...(hours ? { hours } : {}), ...(source ? { source } : {}) });
+/** { walk, key, url }: the key is never shown again. source: an open option, "live", or none (the newest open option, else live). stage: observe, design, build or run. */
+export const createWalk = (homeId, { label, hours, source, stage } = {}) =>
+  change(homeId, "createLink", { ...(label ? { label } : {}), ...(hours ? { hours } : {}), ...(source ? { source } : {}), ...(stage ? { stage } : {}) });
 export const withdrawWalk = (homeId, id) => change(homeId, "withdrawLink", { id });
 export const commentWalk = (homeId, id, text, entry) => change(homeId, "comment", { id, text, ...(entry ? { entry } : {}) });
 export const setWalkStatus = (homeId, id, status) => change(homeId, "status", { id, status });

@@ -195,6 +195,7 @@ const useWalk = (smartHomeId, signedIn) => {
           lang
         )}`,
         hours: 24,
+        stage: pos,
       });
       const url = localised(r.url, lang);
       const made = {

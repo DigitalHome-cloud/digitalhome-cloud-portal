@@ -14,11 +14,18 @@ export interface Level { iri: string; label: string; building?: string }
 export interface Device { iri: string; label: string; functions: string[]; room: string | null }
 export interface EntryRoom { iri?: string; label: string; level?: string; cls?: string; levelName?: string }
 export interface Comment { at: string; by: string; text: string }
+/** None: a device that is there; a room's measurements; or, on a design walk, a wish. */
+export type Kind = "measure" | "wish";
+export const WANTS = ["add", "change", "move", "remove"] as const;
+export type Want = (typeof WANTS)[number];
+export const SIDES = ["length", "width", "height"] as const;
+export type Measures = Partial<Record<(typeof SIDES)[number], number>>;
 export interface Entry {
+  kind?: Kind; measures?: Measures; want?: Want;
   id: string; at: string; room: EntryRoom; functions: string[]; device: { iri?: string; label: string };
   notes?: string; barcode?: string; photos: string[]; comments?: Comment[];
 }
-export interface Walk { id: string; label: string; status: "open" | "submitted" | "taken" | "done"; entries: number; expiresAt: string; withdrawn: boolean; createdAt?: string; createdBy?: string; submittedAt?: string; takenAt?: string; option?: string; source?: string }
+export interface Walk { id: string; label: string; status: "open" | "submitted" | "taken" | "done"; entries: number; expiresAt: string; withdrawn: boolean; createdAt?: string; createdBy?: string; submittedAt?: string; takenAt?: string; option?: string; source?: string; stage?: string }
 export interface Hello { link: Walk; smartHomeId: string | null; rooms: Room[]; levels: Level[]; devices: Device[]; functions: Fn[]; entries: Entry[] }
 
 export const OTHER = "other:";
@@ -112,18 +119,51 @@ export function suggestedName(fns: Fn[], functions: string[], lang: Lang): strin
 }
 
 export interface Form {
+  kind?: Kind; want?: Want; measures: Record<(typeof SIDES)[number], string>;
   id?: string; room: EntryRoom | null; functions: string[];
   device: { iri?: string; label: string }; notes: string; barcode: string; photos: string[];
 }
-export const emptyForm = (room: EntryRoom | null = null): Form => ({ room, functions: [], device: { label: "" }, notes: "", barcode: "", photos: [] });
+const noMeasures = { length: "", width: "", height: "" };
+export const emptyForm = (room: EntryRoom | null = null, kind?: Kind): Form => ({ ...(kind ? { kind } : {}), measures: { ...noMeasures }, room, functions: [], device: { label: "" }, notes: "", barcode: "", photos: [] });
 export const formOf = (e: Entry): Form => ({
+  ...(e.kind ? { kind: e.kind } : {}), ...(e.want ? { want: e.want } : {}),
+  measures: { length: String(e.measures?.length ?? ""), width: String(e.measures?.width ?? ""), height: String(e.measures?.height ?? "") },
   id: e.id, room: { ...e.room }, functions: [...e.functions], device: { ...e.device },
   notes: e.notes ?? "", barcode: e.barcode ?? "", photos: [...e.photos],
 });
 
+/** Metres as typed, with a comma or a point; null when it is no length of a room. */
+export function metres(text: string): number | null {
+  const s = text.trim().replace(",", ".").replace(/\s*m$/i, "");
+  const n = /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+  return n >= 0.1 && n <= 100 ? n : null;
+}
+
+/** "4.25 × 3 m · height 2.5 m", with the sides that were measured. */
+export function measuresText(m: Measures | undefined, t: (k: string) => string): string {
+  if (!m) return "";
+  const both = m.length && m.width;
+  return [
+    both ? `${m.length} × ${m.width} m` : m.length ? `${t("cap.m.length")} ${m.length} m` : m.width ? `${t("cap.m.width")} ${m.width} m` : "",
+    m.height ? `${t("cap.m.height")} ${m.height} m` : "",
+  ].filter(Boolean).join(" · ");
+}
+
+/** An entry in a line: its device, its measurements, or its wish. */
+export function titleOf(e: Entry, t: (k: string) => string): string {
+  if (e.kind === "measure") return `📏 ${measuresText(e.measures, t)}`;
+  if (e.kind === "wish") return [t(`cap.want.${e.want}`), e.device.label || e.notes?.slice(0, MAX_TEXT)].filter(Boolean).join(": ");
+  return e.device.label;
+}
+
 /** What is still missing before the entry can be saved, or "" when it can. */
-export function missing(f: Form): "room" | "function" | "device" | "" {
+export function missing(f: Form): "room" | "function" | "device" | "measures" | "wish" | "" {
   if (!f.room || !f.room.label.trim()) return "room";
+  if (f.kind === "measure") {
+    const typed = SIDES.map((k) => f.measures[k]).filter((x) => x.trim());
+    return typed.length && typed.every((x) => metres(x) !== null) ? "" : "measures";
+  }
+  if (f.kind === "wish") return f.want && (f.notes.trim() || f.device.label.trim() || f.functions.length) ? "" : "wish";
   if (!f.functions.length) return "function";
   if (!f.device.label.trim()) return "device";
   return "";
@@ -137,6 +177,9 @@ export function entryOf(f: Form) {
     room: r.iri ? { iri: r.iri, label: r.label } : {
       label: r.label.trim(), ...(r.cls ? { cls: r.cls } : {}), ...(r.level ? { level: r.level } : r.levelName ? { levelName: r.levelName.trim() } : {}),
     },
+    ...(f.kind ? { kind: f.kind } : {}),
+    ...(f.kind === "wish" ? { want: f.want } : {}),
+    ...(f.kind === "measure" ? { measures: Object.fromEntries(SIDES.filter((k) => f.measures[k].trim()).map((k) => [k, metres(f.measures[k])])) } : {}),
     functions: f.functions,
     device: f.device.iri ? { iri: f.device.iri, label: f.device.label } : { label: f.device.label.trim() },
     ...(f.notes.trim() ? { notes: f.notes.trim() } : {}),

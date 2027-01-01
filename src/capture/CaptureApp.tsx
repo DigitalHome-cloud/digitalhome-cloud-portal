@@ -7,6 +7,8 @@
  * on each; a registered device or a new one, with a barcode, photos and
  * notes. Every entry is saved when it is made; "Finished" hands the walk in,
  * and it waits in the home's inbox for claude.ai to make the baseline.
+ * An observe walk also takes a room's measurements. A design walk asks for
+ * wishes instead: room → add, change, move or remove → in the person's words.
  */
 import * as React from "react";
 import { CameraScanner } from "@dlab5/inventory/react";
@@ -14,11 +16,11 @@ import { useT } from "../labels/i18n";
 import { Sym } from "./Sym";
 import { CaptureError, hello, removeEntry, saveEntry, submit, uploadPhoto } from "./api";
 import {
-  ROOM_KINDS, byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, formOf, isLeaf, missing, otherCode, roomGroups, roomKey,
-  suggestedName, symbolOf, trail, type EntryRoom, type Form, type Hello,
+  ROOM_KINDS, SIDES, WANTS, byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, formOf, isLeaf, metres, missing, otherCode, roomGroups, roomKey,
+  suggestedName, symbolOf, titleOf, trail, type EntryRoom, type Form, type Hello, type Kind,
 } from "./model";
 
-type Step = "home" | "room" | "newRoom" | "function" | "device";
+type Step = "home" | "room" | "newRoom" | "function" | "device" | "measure" | "wish";
 
 const why = (t: (k: string, v?: Record<string, unknown>) => string, e: unknown) => {
   if (e instanceof CaptureError) {
@@ -68,26 +70,33 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
   const fns = data.functions;
   const handedIn = data.link.status !== "open";
   const groups = roomGroups(data.rooms, data.levels, data.entries, t("cap.noFloor"));
-  const start = (room: EntryRoom | null = null) => {
-    setForm(emptyForm(room)); setPath(""); setOther(null); setError("");
-    setStep(room ? "function" : "room");
+  const design = data.link.stage === "design";
+  const observe = !data.link.stage || data.link.stage === "observe";
+  /** The step after the room: the details once something is chosen. */
+  const after = (f: Form): Step => (f.kind ?? (f.functions.length ? "device" : "function"));
+  const start = (room: EntryRoom | null = null, kind: Kind | undefined = design ? "wish" : undefined) => {
+    // a room is measured once: its entry is opened again
+    const was = kind === "measure" && room ? data.entries.find((e) => e.kind === "measure" && roomKey(e.room) === roomKey(room)) : undefined;
+    const f = was ? formOf(was) : emptyForm(room, kind);
+    setForm(f); setPath(""); setOther(null); setError("");
+    setStep(room ? after(f) : "room");
   };
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const addFunction = (code: string) => {
     if (!code) return;
     setForm((f) => ({ ...f, functions: f.functions.includes(code) ? f.functions : [...f.functions, code] }));
-    setPath(""); setOther(null); setStep("device");
+    setPath(""); setOther(null); setStep(form.kind ?? "device");
   };
 
   const save = async () => {
     const m = missing(form);
-    if (m) { setStep(m === "room" ? "room" : m === "function" ? "function" : "device"); return; }
+    if (m) { setStep(m === "room" ? "room" : m === "function" ? "function" : after(form)); return; }
     setBusy(true); setError("");
     try {
       const r = await saveEntry(token, entryOf(form));
       const entries = form.id ? data.entries.map((e) => (e.id === r.entry.id ? r.entry : e)) : [...data.entries, r.entry];
       setData({ ...data, entries });
-      setNote(t("cap.saved", { what: r.entry.device.label }));
+      setNote(t("cap.saved", { what: titleOf(r.entry, t) }));
       setStep("home");
     } catch (e) {
       setError(why(t, e));
@@ -165,24 +174,30 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
           {error && <p className="ov-err">{error}</p>}
           {!handedIn && (
             <button type="button" className="idc-primary cap-big" onClick={() => start()}>
-              + {t("cap.record")}
+              + {t(design ? "cap.wish" : "cap.record")}
             </button>
           )}
-          {!data.entries.length && !handedIn && <p className="idc-note">{t("cap.howTo")}</p>}
+          {!data.entries.length && !handedIn && <p className="idc-note">{t(design ? "cap.howToWish" : "cap.howTo")}</p>}
           {rooms.map((g) => (
             <section key={g.key} className="idc-box">
               <div className="cap-roomhead">
                 <h2 className="cap-h2">{g.room.label}{!g.room.iri && <small className="cap-new"> {t("cap.new")}</small>}</h2>
-                {!handedIn && <button type="button" className="cap-link" onClick={() => start(g.room)}>+ {t("cap.another")}</button>}
+                {!handedIn && (
+                  <span className="cap-row">
+                    {observe && !g.entries.some((e) => e.kind === "measure") && <button type="button" className="cap-link" onClick={() => start(g.room, "measure")}>📏 {t("cap.measure")}</button>}
+                    <button type="button" className="cap-link" onClick={() => start(g.room)}>+ {t("cap.another")}</button>
+                  </span>
+                )}
               </div>
               <ul className="cap-list">
                 {g.entries.map((e) => (
                   <li key={e.id}>
-                    <button type="button" className="cap-entry" disabled={handedIn} onClick={() => { setForm(formOf(e)); setStep("device"); }}>
-                      <Sym id={symbolOf(fns, e.functions[0]?.split("/other:")[0] ?? "")} />
+                    <button type="button" className="cap-entry" disabled={handedIn} onClick={() => { setForm(formOf(e)); setError(""); setStep(e.kind ?? "device"); }}>
+                      {!e.kind && <Sym id={symbolOf(fns, e.functions[0]?.split("/other:")[0] ?? "")} />}
                       <span>
-                        <strong>{e.device.label}</strong>
+                        <strong>{titleOf(e, t)}</strong>
                         <small>{e.functions.map((c) => fnLabel(fns, c, lang, t("cap.other"))).join(" · ")}</small>
+                        {e.kind && e.notes && (e.kind === "measure" || e.device.label) && <small>{e.notes}</small>}
                         {(e.comments ?? []).map((c, i) => <small key={i} className="cap-comment">💬 {c.text}</small>)}
                       </span>
                       {e.photos.length > 0 && <span className="cap-badge">📷 {e.photos.length}</span>}
@@ -195,7 +210,7 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
           {!handedIn && data.entries.length > 0 && (
             confirmEnd ? (
               <section className="idc-box">
-                <p>{t("cap.finishAsk", { n: data.entries.length })}</p>
+                <p>{t(design ? "cap.finishWish" : "cap.finishAsk", { n: data.entries.length })}</p>
                 <button type="button" className="idc-primary" disabled={busy} onClick={() => void finish()}>{t("cap.finishYes")}</button>
                 <button type="button" className="idc-ghost" onClick={() => setConfirmEnd(false)}>{t("cap.notYet")}</button>
               </section>
@@ -223,7 +238,7 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
               <div className="cap-grid">
                 {g.rooms.map((r) => (
                   <button key={roomKey(r)} type="button" className={`cap-choice${form.room && roomKey(form.room) === roomKey(r) ? " is-on" : ""}`}
-                    onClick={() => { set({ room: r }); setStep(form.functions.length ? "device" : "function"); }}>
+                    onClick={() => { set({ room: r }); setStep(after(form)); }}>
                     {r.label}{!r.iri && <small> {t("cap.new")}</small>}
                   </button>
                 ))}
@@ -278,7 +293,7 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
             )}
           </section>
           <button type="button" className="idc-primary" disabled={!ok}
-            onClick={() => { set({ room: { ...newRoom, label: newRoom.label.trim() } }); setStep(form.functions.length ? "device" : "function"); }}>
+            onClick={() => { set({ room: { ...newRoom, label: newRoom.label.trim() } }); setStep(after(form)); }}>
             {t("cap.next")}
           </button>
         </main>
@@ -296,8 +311,11 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
         <main className="idc-main">
           {path ? (
             <button type="button" className="cap-back" onClick={() => { setPath(crumbs.length > 1 ? crumbs[crumbs.length - 2].code : ""); setOther(null); }}>‹ {t("cap.back")}</button>
-          ) : back(form.functions.length ? "device" : "room")}
+          ) : back(form.kind ?? (form.functions.length ? "device" : "room"))}
           {roomLine}
+          {observe && !path && !form.functions.length && form.room && (
+            <button type="button" className="idc-ghost" onClick={() => start(form.room, "measure")}>📏 {t("cap.measureRoom")}</button>
+          )}
           <h1 className="cap-h1">{path ? crumbs.map((c) => c.label).join(" › ") : t("cap.whatFunction")}</h1>
           <div className="cap-grid cap-grid--fn">
             {choices.map((f) => (
@@ -323,20 +341,17 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
     );
   }
 
-  // ── 3. the device: registered or new; several functions; barcode, photos, notes ──
-  const { here, elsewhere } = devicesFor(data.devices, form.room ?? { label: "" });
-  const pickDevice = (d: { iri: string; label: string }) => set({ device: form.device.iri === d.iri ? { label: "" } : { iri: d.iri, label: d.label } });
-  const name = form.device.iri ? "" : form.device.label;
-  return (
-    <div className="ov idc cap">
-      {head}
-      <main className="idc-main">
-        {back("home")}
-        <section className="idc-box">
+  // ── 3. the details ──
+  const roomHead = (
+    <>
           <div className="cap-roomhead">
             <p className="idc-room">{form.room?.label}</p>
             <button type="button" className="cap-link" onClick={() => setStep("room")}>{t("cap.change")}</button>
           </div>
+    </>
+  );
+  const functionList = (
+    <>
           <ul className="cap-chips">
             {form.functions.map((c) => (
               <li key={c}>
@@ -349,6 +364,125 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
           <button type="button" className="cap-link" onClick={() => { setPath(""); setOther(null); setStep("function"); }}>
             + {form.functions.length ? t("cap.moreFunction") : t("cap.addFunction")}
           </button>
+    </>
+  );
+  const photoPart = (
+    <>
+          <label className="cap-label">{t("cap.photos")}</label>
+          {form.photos.length > 0 && (
+            <div className="idc-photos">
+              {form.photos.map((sha) => (
+                <button key={sha} type="button" className="cap-photo" onClick={() => set({ photos: form.photos.filter((x) => x !== sha) })} aria-label={t("cap.removePhoto")}>
+                  {previews[sha] ? <img src={previews[sha]} alt="" /> : <span className="idc-doc">📷</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          {form.photos.length < 10 && (
+            <label className="idc-camera">
+              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple hidden onChange={(e) => { void photos(e.target.files); e.target.value = ""; }} />
+              <span className="idc-ghost cap-photobtn">📷 {uploading ? t("cap.uploading", { n: uploading }) : t("cap.takePhoto")}</span>
+            </label>
+          )}
+    </>
+  );
+  const savePart = (
+    <>
+        {error && <p className="ov-err">{error}</p>}
+        <button type="button" className="idc-primary cap-big" disabled={busy || uploading > 0 || !!missing(form)} onClick={() => void save()}>
+          {form.id ? t("cap.saveChange") : t("cap.save")}
+        </button>
+        {form.id && <button type="button" className="idc-ghost" disabled={busy} onClick={() => void remove()}>{t("cap.remove")}</button>}
+    </>
+  );
+
+  // ── 3a. a room's measurements ──
+  if (step === "measure") {
+    return (
+      <div className="ov idc cap">
+        {head}
+        <main className="idc-main">
+          {back("home")}
+          <section className="idc-box">
+            {roomHead}
+            <h2 className="cap-h2">{t("cap.measureRoom")}</h2>
+            <p className="idc-note">{t("cap.measureHint")}</p>
+            {SIDES.map((k) => {
+              const v = form.measures[k];
+              return (
+                <React.Fragment key={k}>
+                  <label className="cap-label" htmlFor={`cap-${k}`}>{t(`cap.m.${k}`)} (m)</label>
+                  <input id={`cap-${k}`} className="idc-input" inputMode="decimal" maxLength={8} value={v} placeholder={t(`cap.m.${k}Hint`)}
+                    onChange={(e) => set({ measures: { ...form.measures, [k]: e.target.value } })} />
+                  {v.trim() && metres(v) === null && <p className="idc-fine">{t("cap.m.bad")}</p>}
+                </React.Fragment>
+              );
+            })}
+            <label className="cap-label" htmlFor="cap-notes">{t("cap.notes")}</label>
+            <textarea id="cap-notes" className="idc-input" rows={3} maxLength={2000} value={form.notes} placeholder={t("cap.measureNotes")} onChange={(e) => set({ notes: e.target.value })} />
+            {photoPart}
+          </section>
+          {savePart}
+        </main>
+      </div>
+    );
+  }
+
+  const { here, elsewhere } = devicesFor(data.devices, form.room ?? { label: "" });
+
+  // ── 3b. a wish ──
+  if (step === "wish") {
+    return (
+      <div className="ov idc cap">
+        {head}
+        <main className="idc-main">
+          {back("home")}
+          <section className="idc-box">
+            {roomHead}
+            <h2 className="cap-h2">{t("cap.whatWish")}</h2>
+            <div className="cap-grid">
+              {WANTS.map((w) => (
+                <button key={w} type="button" className={`cap-choice${form.want === w ? " is-on" : ""}`} aria-pressed={form.want === w}
+                  onClick={() => set({ want: w, ...(w === "add" ? { device: { label: "" } } : {}) })}>{t(`cap.want.${w}`)}</button>
+              ))}
+            </div>
+            {form.want && (
+              <>
+                {form.want !== "add" && here.length > 0 && (
+                  <>
+                    <label className="cap-label">{t("cap.wishWhich")}</label>
+                    <div className="cap-grid">
+                      {here.map((d) => (
+                        <button key={d.iri} type="button" className={`cap-choice${form.device.iri === d.iri ? " is-on" : ""}`}
+                          onClick={() => set({ device: form.device.iri === d.iri ? { label: "" } : { iri: d.iri, label: d.label } })}>{d.label}</button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <label className="cap-label" htmlFor="cap-notes">{t("cap.wishWords")}</label>
+                <textarea id="cap-notes" className="idc-input" rows={4} maxLength={2000} value={form.notes} placeholder={t(`cap.wishHint.${form.want}`)} onChange={(e) => set({ notes: e.target.value })} />
+                {form.want === "add" && functionList}
+                {photoPart}
+              </>
+            )}
+          </section>
+          {savePart}
+        </main>
+      </div>
+    );
+  }
+
+  // ── 3c. the device: registered or new; several functions; barcode, photos, notes ──
+  const pickDevice = (d: { iri: string; label: string }) => set({ device: form.device.iri === d.iri ? { label: "" } : { iri: d.iri, label: d.label } });
+  const name = form.device.iri ? "" : form.device.label;
+  return (
+    <div className="ov idc cap">
+      {head}
+      <main className="idc-main">
+        {back("home")}
+        <section className="idc-box">
+          {roomHead}
+          {functionList}
         </section>
 
         <section className="idc-box">
@@ -394,33 +528,14 @@ export const CaptureApp: React.FC<{ token: string }> = ({ token }) => {
             </div>
           )}
 
-          <label className="cap-label">{t("cap.photos")}</label>
-          {form.photos.length > 0 && (
-            <div className="idc-photos">
-              {form.photos.map((sha) => (
-                <button key={sha} type="button" className="cap-photo" onClick={() => set({ photos: form.photos.filter((x) => x !== sha) })} aria-label={t("cap.removePhoto")}>
-                  {previews[sha] ? <img src={previews[sha]} alt="" /> : <span className="idc-doc">📷</span>}
-                </button>
-              ))}
-            </div>
-          )}
-          {form.photos.length < 10 && (
-            <label className="idc-camera">
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple hidden onChange={(e) => { void photos(e.target.files); e.target.value = ""; }} />
-              <span className="idc-ghost cap-photobtn">📷 {uploading ? t("cap.uploading", { n: uploading }) : t("cap.takePhoto")}</span>
-            </label>
-          )}
+          {photoPart}
           <p className="idc-fine">{t("cap.photoHint")}</p>
 
           <label className="cap-label" htmlFor="cap-notes">{t("cap.notes")}</label>
           <textarea id="cap-notes" className="idc-input" rows={3} maxLength={2000} value={form.notes} placeholder={t("cap.notesHint")} onChange={(e) => set({ notes: e.target.value })} />
         </section>
 
-        {error && <p className="ov-err">{error}</p>}
-        <button type="button" className="idc-primary cap-big" disabled={busy || uploading > 0 || !!missing(form)} onClick={() => void save()}>
-          {form.id ? t("cap.saveChange") : t("cap.save")}
-        </button>
-        {form.id && <button type="button" className="idc-ghost" disabled={busy} onClick={() => void remove()}>{t("cap.remove")}</button>}
+        {savePart}
       </main>
     </div>
   );

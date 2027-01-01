@@ -1,5 +1,5 @@
 /* The phone walk (/c, darkfactory ADR 0029) on the ID card's phone styles (.idc-*), and the walks on Configurations (.cw-*). */
-.cap .idc-main { padding-bottom: 40px; }
+.cap .idc-main { box-sizing: border-box; width: 100%; padding-bottom: 40px; }
 .cap-h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
 .cap-h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
 .cap-dim { color: var(--ov-muted); font-weight: 500; }
@@ -25,7 +25,7 @@
 .cap-entry { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--ov-line);
   color: var(--ov-text); text-align: left; font: 15px "IBM Plex Sans", system-ui, sans-serif; cursor: pointer; }
 .cap-entry:disabled { cursor: default; }
-.cap-entry > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cap-entry > span:not(.cap-sym):not(.cap-badge) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .cap-entry small { color: var(--ov-muted); font-size: 12px; }
 .cap-entry .cap-comment { color: var(--ov-purple); }
 .cap-badge { font-size: 12px; color: var(--ov-muted); }

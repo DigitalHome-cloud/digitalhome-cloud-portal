@@ -16,7 +16,7 @@ import { homeBoards } from "../utils/boards";
 import { qrSvg } from "../utils/nfc";
 // @ts-ignore
 import { configurations } from "../utils/homeConfig";
-import { fnLabel, localised, type Comment, type Entry, type Fn, type Walk } from "./model";
+import { fnLabel, localised, titleOf, type Comment, type Entry, type Fn, type Walk } from "./model";
 
 const message = (e: unknown) => (e as { errors?: Array<{ message: string }> })?.errors?.[0]?.message ?? (e as Error)?.message ?? String(e);
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : "");
@@ -27,12 +27,13 @@ const STAGES = ["observe", "design", "build", "run"];
 const whoOf = (by: string) => (by.startsWith("claude:") ? "claude.ai" : "");
 
 export const CaptureWalks: React.FC<{
-  homeId: string; /** The step it was started from, as the walk's first name. */ stage?: string; /** The open option whose rooms it uses. */ from?: string;
+  homeId: string; /** The step it was started from, chosen first. */ stage?: string; /** The open option whose rooms it uses. */ from?: string;
 }> = ({ homeId, stage = "", from = "" }) => {
   const { t, lang } = useT();
   const [list, setList] = React.useState<Walk[] | null>(null);
   const [error, setError] = React.useState("");
-  const [label, setLabel] = React.useState(() => (STAGES.includes(stage) ? `${t(`cw.stage.${stage}`)} · ${new Date().toLocaleDateString(lang)}` : ""));
+  const [label, setLabel] = React.useState("");
+  const [step, setStep] = React.useState(STAGES.includes(stage) ? stage : "observe");
   const [hours, setHours] = React.useState(12);
   const [source, setSource] = React.useState("");
   const [sources, setSources] = React.useState<Array<{ id: string; label: string }>>([]);
@@ -63,7 +64,7 @@ export const CaptureWalks: React.FC<{
   const create = async () => {
     setBusy(true); setError("");
     try {
-      const r = (await createWalk(homeId, { label: label.trim() || undefined, hours, source: source || undefined })) as { walk: Walk; url: string };
+      const r = (await createWalk(homeId, { label: label.trim() || `${t(`cw.stage.${step}`)} · ${new Date().toLocaleDateString(lang)}`, stage: step, hours, source: source || undefined })) as { walk: Walk; url: string };
       const url = localised(r.url, lang);
       setMade({ walk: r.walk, url, svg: await qrSvg(url) });
       setLabel("");
@@ -96,6 +97,9 @@ export const CaptureWalks: React.FC<{
       <h2 className="hc-h">{t("cw.title")}</h2>
       <p className="ov-page-sub">{t("cw.intro")}</p>
       <div className="cw-form">
+        <select value={step} onChange={(e) => setStep(e.target.value)} aria-label={t("cw.step")}>
+          {STAGES.map((s) => <option key={s} value={s}>{t(`cw.stage.${s}`)}</option>)}
+        </select>
         <input value={label} maxLength={80} placeholder={t("cw.labelHint")} onChange={(e) => setLabel(e.target.value)} aria-label={t("cw.label")} />
         <select value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label={t("cw.hours")}>
           {HOURS.map((h) => <option key={h} value={h}>{t("cw.forHours", { n: h })}</option>)}
@@ -109,6 +113,7 @@ export const CaptureWalks: React.FC<{
         )}
         <button type="button" className="ov-btn ov-btn--primary" disabled={busy} onClick={() => void create()}>📱 {t("cw.record")}</button>
       </div>
+      <p className="ov-dim">{t(`cw.asks.${step}`)}</p>
       {error && <p className="ov-err">{error}</p>}
 
       {made && (
@@ -152,7 +157,7 @@ export const CaptureWalks: React.FC<{
                   <tr>
                     <td>
                       {w.label}
-                      <small className="hc-dim"><br />{when(w.createdAt)}{w.source ? ` · ${t("cw.roomsFrom", { id: w.source.slice(homeId.length + 1) })}` : ""}</small>
+                      <small className="hc-dim"><br />{w.stage ? `${t(`cw.stage.${w.stage}`)} · ` : ""}{when(w.createdAt)}{w.source ? ` · ${t("cw.roomsFrom", { id: w.source.slice(homeId.length + 1) })}` : ""}</small>
                     </td>
                     <td>
                       <span className={`cw-st cw-st--${w.status}`}>{t(`cw.st.${w.status}`)}</span>
@@ -252,10 +257,10 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
                   {!e.room.iri && <small>{t("cap.new")}{e.room.levelName ? ` · ${e.room.levelName}` : ""}</small>}
                 </td>
                 <td>
-                  {e.device.label}
-                  {!e.device.iri && <small>{t("cap.new")}</small>}
+                  {titleOf(e, t)}
+                  {!e.kind && !e.device.iri && <small>{t("cap.new")}</small>}
                   {e.barcode && <small className="hc-mono">{e.barcode}</small>}
-                  {e.notes && <small>{e.notes}</small>}
+                  {e.notes && (e.kind !== "wish" || e.device.label || e.notes.length > 80) && <small>{e.notes}</small>}
                   {(e.comments ?? []).map((c, i) => <p key={i} className="cw-comment">💬 {c.text} <small>{whoOf(c.by)}</small></p>)}
                 </td>
                 <td>{e.functions.map((c) => <small key={c}>{fnLabel(fns, c, lang, t("cap.other"))}</small>)}</td>
@@ -274,7 +279,7 @@ const WalkView: React.FC<{ homeId: string; id: string; onChanged: () => Promise<
         <input style={{ flex: 1, minWidth: 220 }} value={text} maxLength={2000} placeholder={t("cw.commentHint")} onChange={(e) => setText(e.target.value)} />
         <button type="button" className="ov-btn ov-btn--ghost" disabled={busy || !text.trim()} onClick={() => void act(async () => { await commentWalk(homeId, id, text.trim()); setText(""); })}>{t("cw.comment")}</button>
       </div>
-      {st === "submitted" && <p className="ov-dim">{t("cw.askClaude")}</p>}
+      {st === "submitted" && <p className="ov-dim">{t(d.walk.stage === "design" ? "cw.askWishes" : "cw.askClaude")}</p>}
       <div className="cw-form">
         {st === "submitted" && (
           <>

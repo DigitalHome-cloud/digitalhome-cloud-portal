@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, isLeaf, localised, missing, otherCode, roomGroups, suggestedName, symbolOf, trail,
+  formOf, measuresText, metres, titleOf, byRoom, childrenOf, devicesFor, emptyForm, entryOf, fnLabel, isLeaf, localised, missing, otherCode, roomGroups, suggestedName, symbolOf, trail,
   type Entry, type Fn,
 } from "../../src/capture/model.ts";
 
@@ -77,4 +77,29 @@ test("an entry as the endpoint takes it", () => {
   assert.deepEqual(entryOf({ ...f, id: "e-1", room: { iri: K, label: "Kitchen", level: L }, device: { iri: "d1", label: "Hob" } }).room, { iri: K, label: "Kitchen" });
   assert.equal(localised("https://p.example.org/c/?k=abc", "de"), "https://p.example.org/de/c/?k=abc");
   assert.equal(localised("https://p.example.org/c/?k=abc", "en"), "https://p.example.org/c/?k=abc");
+});
+
+test("measurements, typed with a comma or a point", () => {
+  assert.deepEqual(["4,25", " 3.1 m", "2", "0", "365", "4,2,5", "wide", ""].map(metres), [4.25, 3.1, 2, null, null, null, null, null]);
+  const f = { ...emptyForm({ iri: K, label: "Kitchen" }, "measure"), measures: { length: "4,25", width: "", height: "2,5" } };
+  assert.equal(missing(f), "");
+  assert.deepEqual(entryOf(f), { kind: "measure", room: { iri: K, label: "Kitchen" }, measures: { length: 4.25, height: 2.5 }, functions: [], device: { label: "" }, photos: [] });
+  assert.equal(missing({ ...f, measures: { length: "4,25", width: "x", height: "" } }), "measures");
+  assert.equal(missing(emptyForm({ label: "Attic" }, "measure")), "measures");
+  const words = (k: string) => k.split(".").pop()!;
+  assert.equal(measuresText({ length: 4.25, width: 3, height: 2.5 }, words), "4.25 × 3 m · height 2.5 m");
+  const e = { ...entry("e9", { label: "Attic" }, []), kind: "measure" as const, measures: { width: 3 } };
+  assert.deepEqual(formOf(e).measures, { length: "", width: "3", height: "" });
+  assert.equal(titleOf(e, words), "📏 width 3 m");
+});
+
+test("a wish: what to do, and something said about it", () => {
+  const f = emptyForm({ iri: K, label: "Kitchen" }, "wish");
+  assert.equal(missing(f), "wish");
+  assert.equal(missing({ ...f, notes: "An island" }), "wish");
+  assert.equal(missing({ ...f, want: "add" }), "wish");
+  assert.equal(missing({ ...f, want: "add", notes: "An island" }), "");
+  assert.deepEqual(entryOf({ ...f, want: "remove", device: { iri: "d1", label: "Hob" } }), { kind: "wish", want: "remove", room: { iri: K, label: "Kitchen" }, functions: [], device: { iri: "d1", label: "Hob" }, photos: [] });
+  const words = (k: string) => k.split(".").pop()!;
+  assert.equal(titleOf({ ...entry("x", { label: "K" }, []), kind: "wish", want: "add", device: { label: "" }, notes: "An island" }, words), "add: An island");
 });
