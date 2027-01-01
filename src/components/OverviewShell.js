@@ -280,6 +280,14 @@ const OverviewShell = ({
             help={h("rail.overview", "Your homes at a glance: where each one stands, from design to run.")}
           />
           <NavLink
+            icon={IC.scan}
+            label="Walkthrough"
+            to="/walks"
+            active={active === "walks"}
+            locked={!isAuthenticated}
+            help={h("rail.walks", "Walk through your home with a phone and record what is there, room by room: at any time, from planning to operation.")}
+          />
+          <NavLink
             icon={IC.leaf}
             label="Area data"
             to="/operator"

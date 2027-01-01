@@ -128,6 +128,7 @@ export const SpacesApp: React.FC<{ home: Here | null; smartHomeId: string }> = (
           ))}
         </div>
         {data && data.kind !== "none" && <span className="ov-dim sp-state">{editable ? t("sp.editing") : t("sp.readOnly")}</span>}
+        {data && !noHouse && <Link className="ov-btn ov-btn--ghost" to={`/walks/?home=${encodeURIComponent(smartHomeId)}${editable ? `&from=${encodeURIComponent(data.id)}` : ""}`}>📱 {t("cw.record")}</Link>}
         {editable && <Link className="ov-btn ov-btn--ghost" to={`/configurations/?home=${encodeURIComponent(smartHomeId)}`}>{t("sp.promote")}</Link>}
         {busy ? <span className="ov-dim">{t("sp.saving")}</span>
           : saved && saved.version === data?.version && <span className="sp-saved">✓ {t("sp.saved", { v: saved.version })}</span>}

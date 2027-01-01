@@ -1,5 +1,6 @@
 /**
- * A home's walks on Configurations (darkfactory ADR 0029): "Record on phone"
+ * A home's walks (darkfactory ADR 0029), on their own page: a walkthrough is
+ * a way to enter what is there, at any step of the loop. "Record on phone"
  * makes a link for one home and shows it once, as a QR code; the walks so
  * far, with the handed-in ones as the inbox claude.ai picks up; a walk's
  * entries, photos and comments; withdraw a link, comment, send a walk back
@@ -20,14 +21,18 @@ import { fnLabel, localised, type Comment, type Entry, type Fn, type Walk } from
 const message = (e: unknown) => (e as { errors?: Array<{ message: string }> })?.errors?.[0]?.message ?? (e as Error)?.message ?? String(e);
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : "");
 const HOURS = [4, 12, 24, 72];
+/** The steps of the Overview's loop. */
+const STAGES = ["observe", "design", "build", "run"];
 /** Who wrote it: claude.ai, or a person (whose id is not shown). */
 const whoOf = (by: string) => (by.startsWith("claude:") ? "claude.ai" : "");
 
-export const CaptureWalks: React.FC<{ homeId: string }> = ({ homeId }) => {
+export const CaptureWalks: React.FC<{
+  homeId: string; /** The step it was started from, as the walk's first name. */ stage?: string; /** The open option whose rooms it uses. */ from?: string;
+}> = ({ homeId, stage = "", from = "" }) => {
   const { t, lang } = useT();
   const [list, setList] = React.useState<Walk[] | null>(null);
   const [error, setError] = React.useState("");
-  const [label, setLabel] = React.useState("");
+  const [label, setLabel] = React.useState(() => (STAGES.includes(stage) ? `${t(`cw.stage.${stage}`)} · ${new Date().toLocaleDateString(lang)}` : ""));
   const [hours, setHours] = React.useState(12);
   const [source, setSource] = React.useState("");
   const [sources, setSources] = React.useState<Array<{ id: string; label: string }>>([]);
@@ -47,10 +52,13 @@ export const CaptureWalks: React.FC<{ homeId: string }> = ({ homeId }) => {
   React.useEffect(() => {
     setSource("");
     configurations(homeId)
-      .then((c: { options?: Array<{ id: string; label?: string; status?: string }> }) =>
-        setSources((c?.options ?? []).filter((o) => o.status === "open").map((o) => ({ id: o.id, label: o.label || o.id }))))
+      .then((c: { options?: Array<{ id: string; label?: string; status?: string }> }) => {
+        const open = (c?.options ?? []).filter((o) => o.status === "open").map((o) => ({ id: o.id, label: o.label || o.id }));
+        setSources(open);
+        if (open.some((o) => o.id === from)) setSource(from);
+      })
       .catch(() => setSources([]));
-  }, [homeId]);
+  }, [homeId, from]);
 
   const create = async () => {
     setBusy(true); setError("");
@@ -112,6 +120,7 @@ export const CaptureWalks: React.FC<{ homeId: string }> = ({ homeId }) => {
             <span className="ov-dim">{t("cw.onceOnly", { when: when(made.walk.expiresAt) })}</span>
             <span className="cw-url">{made.url}</span>
             <div className="cw-form">
+              <a className="ov-btn ov-btn--primary" href={made.url} target="_blank" rel="noreferrer">{t("cw.openHere")}</a>
               <button type="button" className="ov-btn ov-btn--ghost" onClick={() => void navigator.clipboard?.writeText(made.url)}>{t("cw.copy")}</button>
               <button type="button" className="ov-btn ov-btn--ghost" onClick={() => setMade(null)}>{t("cw.hide")}</button>
             </div>
